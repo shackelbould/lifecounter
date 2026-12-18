@@ -58,7 +58,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 20</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 21</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -192,17 +192,29 @@ function openPicker(i){
  const p=S.players[i];
  const {ov,box}=fsOverlay(i);
  const assign=r=>{p.rid=r.id;p.name=r.name;save();refreshNames();ov.remove();};
- const draw=()=>{
+ const head=(b,txt)=>{const t=document.createElement('h2');t.textContent=txt;t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);};
+ const drawList=()=>{
   box.innerHTML='<div class="box"></div>';const b=box.firstChild;
-  const t=document.createElement('h2');t.textContent='Spieler wählen';t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);
-  const cur=document.createElement('div');cur.textContent='Aktuell: '+nm(i);cur.style.opacity='.7';b.appendChild(cur);
+  head(b,'Gespeicherte Spieler');
   if(!ROSTER.length){const e=document.createElement('div');e.textContent='Noch keine Spieler gespeichert.';e.style.opacity='.7';b.appendChild(e);}
   ROSTER.forEach(r=>{
    const used=S.players.some((q,k)=>k!==i&&q.rid===r.id);
    const c=(r.commanders&&r.commanders[0])?' – '+r.commanders[0]:'';
-   const x=mkBtn(b,r.name+c+(used?' (belegt)':''),()=>assign(r),used?'opacity:.4':'');
-   x.disabled=used;
+   const row=document.createElement('div');row.className='cr';row.style.gap='6px';
+   const s1=document.createElement('button');s1.style.flex='1';
+   s1.textContent=r.name+c+(used?' (belegt)':'');s1.disabled=used;if(used)s1.style.opacity='.4';
+   s1.onclick=()=>assign(r);
+   const d=document.createElement('button');d.textContent='✕';
+   d.onclick=()=>{if(!confirm(r.name+' löschen?'))return;ROSTER=ROSTER.filter(x=>x!==r);saveRoster();refreshNames();drawList();};
+   row.append(s1,d);b.appendChild(row);
   });
+  mkBtn(b,'Zurück',drawMain);
+ };
+ const drawMain=()=>{
+  box.innerHTML='<div class="box"></div>';const b=box.firstChild;
+  head(b,'Spieler wählen');
+  const cur=document.createElement('div');cur.textContent='Aktuell: '+nm(i);cur.style.opacity='.7';b.appendChild(cur);
+  mkBtn(b,'Gespeicherte Spieler ('+ROSTER.length+')',drawList);
   mkBtn(b,'＋ Neuen Spieler speichern',()=>{
    const v=prompt('Name des neuen Spielers');if(!v||!v.trim())return;
    const r={id:newId(),name:v.trim().slice(0,14),commanders:[]};ROSTER.push(r);saveRoster();assign(r);});
@@ -212,7 +224,7 @@ function openPicker(i){
   mkBtn(b,'Standardname',()=>{p.rid='';p.name='';save();refreshNames();ov.remove();});
   mkBtn(b,'Abbrechen',()=>ov.remove());
  };
- draw();
+ drawMain();
 }
 function openRoster(){
  const {ov,box}=fsOverlay(null);
