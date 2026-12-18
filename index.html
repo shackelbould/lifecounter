@@ -28,6 +28,8 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .skull svg{width:100%;height:100%;filter:drop-shadow(0 0 3px #fff8)}
 .tile.ko{filter:grayscale(1) brightness(.6)}
 .tile.ko .skull{display:block}
+.dl{position:absolute;top:50%;transform:translateY(-50%);font-size:1.6rem;font-weight:700;pointer-events:none;z-index:1;text-shadow:0 1px 6px #000a}
+.dlm{left:21%}.dlp{right:21%}
 .life{font-size:min(28cqmin,30vw);font-weight:700;pointer-events:none;text-shadow:0 2px 8px #0008}
 .topbar{position:absolute;top:4%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2}
 .tr{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
@@ -56,7 +58,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 17</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 18</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button class="go" id="start">Start</button>
@@ -112,7 +114,7 @@ function show(){
   const rot=L.span?'0deg':L.r;
   t.innerHTML=`<div class="in ${L.span||L.flat&&rot==='0deg'?'r0':''}" style="--r:${rot}">
    <div class="half m" data-d="-1">−</div><div class="half p" data-d="1">+</div>
-   <div class="skull" id="sk${i}">${SKULL}</div><div class="life" id="life${i}"></div>
+   <div class="skull" id="sk${i}">${SKULL}</div><div class="life" id="life${i}"></div><div class="dl dlm" id="dm${i}"></div><div class="dl dlp" id="dp${i}"></div>
    <div class="topbar"><div class="tr"><button class="cbtn nm" id="nm${i}"></button><button class="cbtn" id="cb${i}">☰</button><button class="cbtn" id="ko${i}">☠&#xFE0E;</button></div><div class="tr">${COUNTERS.map(c=>`<button class="cbtn" id="ct${i}_${c.key}" style="display:none"></button>`).join('')}</div></div>
    <div class="bottombar" id="cd${i}"></div></div>`;
   g.appendChild(t);
@@ -125,6 +127,19 @@ function show(){
   upd(i);
  });
  $('#menu').style.display=n===2?'block':'block';
+}
+const DL={};
+function bump(i,d){
+ const s=DL[i]||(DL[i]={sum:0,t:null});
+ s.sum+=d;showDl(i);
+ clearTimeout(s.t);s.t=setTimeout(()=>{s.sum=0;showDl(i);},2500);
+}
+function showDl(i){
+ const v=(DL[i]||{sum:0}).sum;
+ const m=$('#dm'+i),pl=$('#dp'+i);
+ if(!m||!pl)return;
+ m.textContent=v<0?'−'+(-v):'';
+ pl.textContent=v>0?'+'+v:'';
 }
 function isKO(p){
  return !!p.ko||(p.poison||0)>=10||Object.values(p.cmd||{}).some(v=>v>=21)||(KO_AT_ZERO_LIFE&&p.life<=0);
@@ -145,10 +160,10 @@ function hold(el,i,d){
  const stop=()=>{clearTimeout(to);clearInterval(iv);};
  el.addEventListener('pointerdown',e=>{
   held=false;
-  to=setTimeout(()=>{held=true;iv=setInterval(()=>{S.players[i].life+=10*d;upd(i);},500);
-   S.players[i].life+=10*d;upd(i);},450);
+  to=setTimeout(()=>{held=true;iv=setInterval(()=>{S.players[i].life+=10*d;bump(i,10*d);upd(i);},500);
+   S.players[i].life+=10*d;bump(i,10*d);upd(i);},450);
  });
- el.addEventListener('pointerup',()=>{stop();if(!held){S.players[i].life+=d;upd(i);}save();});
+ el.addEventListener('pointerup',()=>{stop();if(!held){S.players[i].life+=d;bump(i,d);upd(i);}save();});
  ['pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>{stop();save();}));
  el.addEventListener('contextmenu',e=>e.preventDefault());
 }
@@ -175,7 +190,7 @@ function openCmd(i){
   if(S.n>1){
    const h2=document.createElement('h4');h2.textContent='⚔ Commander-Schaden von';b.appendChild(h2);
    S.players.forEach((q,j)=>{if(j===i)return;const v=p.cmd[j]||0;
-    b.appendChild(row(`<span style="color:${COLORS[j]}">●</span> ${nm(j)}`,v,x=>{p.life-=x-v;p.cmd[j]=x;},v>=21));});}
+    b.appendChild(row(`<span style="color:${COLORS[j]}">●</span> ${nm(j)}`,v,x=>{p.life-=x-v;p.cmd[j]=x;bump(i,-(x-v));},v>=21));});}
   const c=document.createElement('button');c.textContent='Fertig';c.onclick=()=>ov.remove();b.appendChild(c);
  };
  draw();
