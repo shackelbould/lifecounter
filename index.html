@@ -32,6 +32,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .topbar{position:absolute;top:4%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2}
 .tr{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .nm{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1rem!important}
+.cbtn.on{background:#dc2626}
 .cbtn{background:#0006;border-radius:20px;padding:6px 20px;font-size:1.3rem}
 .bottombar{position:absolute;bottom:4%;left:0;right:0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;z-index:2;pointer-events:none}
 .cd{background:#0006;border-radius:14px;padding:3px 10px;font-size:.95rem}
@@ -48,7 +49,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 12</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 14</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button class="go" id="start">Start</button>
@@ -61,7 +62,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 </div>
 <script>
 const KO_AT_ZERO_LIFE=false;
-const SKULL='<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" fill="#fff" stroke="#000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"><path d="M100 8C152 8 190 44 190 92C190 110 184 122 176 130C172 134 172 140 168 144L152 150L152 178C152 186 146 192 138 192L62 192C54 192 48 186 48 178L48 150L32 144C28 140 28 134 24 130C16 122 10 110 10 92C10 44 48 8 100 8Z"/><ellipse cx="63" cy="98" rx="22" ry="28" transform="rotate(14 63 98)" fill="#000" stroke="none"/><ellipse cx="137" cy="98" rx="22" ry="28" transform="rotate(-14 137 98)" fill="#000" stroke="none"/><path d="M100 126C109 126 115 139 113 149C111 156 105 157 100 154C95 157 89 156 87 149C85 139 91 126 100 126Z" fill="#000" stroke="none"/><path d="M80 192V172M100 192V172M120 192V172" fill="none" stroke-width="7"/></svg>';
+const SKULL='<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"><path d="M100 8C152 8 190 44 190 92C190 110 184 122 176 130C172 134 172 140 168 144L152 150L152 178C152 186 146 192 138 192L62 192C54 192 48 186 48 178L48 150L32 144C28 140 28 134 24 130C16 122 10 110 10 92C10 44 48 8 100 8Z"/><ellipse cx="63" cy="98" rx="22" ry="28" transform="rotate(14 63 98)" fill="#000" stroke="none"/><ellipse cx="137" cy="98" rx="22" ry="28" transform="rotate(-14 137 98)" fill="#000" stroke="none"/><path d="M100 126C109 126 115 139 113 149C111 156 105 157 100 154C95 157 89 156 87 149C85 139 91 126 100 126Z" fill="#000" stroke="none"/><path d="M80 192V172M100 192V172M120 192V172" fill="none" stroke-width="7"/></svg>';
 const PHI='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-0.2em"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="5.5"/><path d="M12 5v14"/></svg>';
 const COUNTERS=[{key:'poison',label:'Gift',icon:PHI,max:10},{key:'tax',label:'Commander-Steuer',icon:'🪙'}];
 const COLORS=['#b91c1c','#1d4ed8','#15803d','#a16207','#7e22ce','#0e7490'];
@@ -104,12 +105,13 @@ function show(){
   t.innerHTML=`<div class="in ${L.span||L.flat&&rot==='0deg'?'r0':''}" style="--r:${rot}">
    <div class="half m" data-d="-1">−</div><div class="half p" data-d="1">+</div>
    <div class="skull" id="sk${i}">${SKULL}</div><div class="life" id="life${i}"></div>
-   <div class="topbar"><div class="tr"><button class="cbtn nm" id="nm${i}"></button><button class="cbtn" id="cb${i}">☰</button></div><div class="tr">${COUNTERS.map(c=>`<button class="cbtn" id="ct${i}_${c.key}" style="display:none"></button>`).join('')}</div></div>
+   <div class="topbar"><div class="tr"><button class="cbtn nm" id="nm${i}"></button><button class="cbtn" id="cb${i}">☰</button><button class="cbtn" id="ko${i}">☠&#xFE0E;</button></div><div class="tr">${COUNTERS.map(c=>`<button class="cbtn" id="ct${i}_${c.key}" style="display:none"></button>`).join('')}</div></div>
    <div class="bottombar" id="cd${i}"></div>
    <div class="cmd" id="cmd${i}"></div></div>`;
   g.appendChild(t);
   t.querySelectorAll('.half').forEach(h=>hold(h,i,+h.dataset.d));
   t.querySelector('#cb'+i).onclick=()=>openCmd(i);
+  t.querySelector('#ko'+i).onclick=()=>{p.ko=!p.ko;save();upd(i);};
   t.querySelector('#nm'+i).onclick=()=>{const v=prompt('Name des Spielers',nm(i));
    if(v===null)return;p.name=v.trim().slice(0,14);save();S.players.forEach((_,k)=>upd(k));};
   COUNTERS.forEach(c=>{t.querySelector('#ct'+i+'_'+c.key).onclick=()=>{p[c.key]=(p[c.key]||0)+1;upd(i);save();};});
@@ -118,12 +120,13 @@ function show(){
  $('#menu').style.display=n===2?'block':'block';
 }
 function isKO(p){
- return (p.poison||0)>=10||Object.values(p.cmd||{}).some(v=>v>=21)||(KO_AT_ZERO_LIFE&&p.life<=0);
+ return !!p.ko||(p.poison||0)>=10||Object.values(p.cmd||{}).some(v=>v>=21)||(KO_AT_ZERO_LIFE&&p.life<=0);
 }
 function upd(i){
  const p=S.players[i];
  $('#life'+i).closest('.tile').classList.toggle('ko',isKO(p));
  $('#nm'+i).textContent=nm(i);
+ $('#ko'+i).classList.toggle('on',!!p.ko);
  $('#life'+i).textContent=p.life;
  COUNTERS.forEach(c=>{const b=$('#ct'+i+'_'+c.key),v=p[c.key]||0;b.style.display=v>0?'':'none';b.innerHTML=c.icon+' '+v;});
  $('#cd'+i).innerHTML=S.players.map((q,j)=>{if(j===i)return '';const v=p.cmd[j]||0;
