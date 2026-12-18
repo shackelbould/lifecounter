@@ -44,6 +44,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .fsin .box{margin:0 auto;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:stretch;gap:12px}
 .fsin .cr{justify-content:space-between;font-size:1.3rem}
 .fsin .cr button{padding:10px 22px;font-size:1.3rem}
+.fsin input{font-size:17px;padding:14px;border-radius:12px;border:0;background:#222;color:#fff;width:100%;-webkit-user-select:text;user-select:text}
 .fsin h4{margin:10px 0 0;opacity:.7;font-weight:600}
 .fsin>.box>button{padding:14px}
 .cmd{position:absolute;inset:0;background:#000e;z-index:5;display:none;overflow-y:auto;padding:10px}
@@ -58,7 +59,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 22</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 23</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -84,7 +85,9 @@ const RKEY='lifecounter-roster-v1';
 let ROSTER=[];try{ROSTER=JSON.parse(localStorage.getItem(RKEY)||'[]')||[];}catch(e){ROSTER=[];}
 const saveRoster=()=>localStorage.setItem(RKEY,JSON.stringify(ROSTER));
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-const cname=(j,k)=>{const p=S.players[j],r=p.rid&&ROSTER.find(x=>x.id===p.rid);return (r&&r.commanders&&r.commanders[k])||('Commander '+(k+1));};
+const cname=(j,k)=>{const c=S.players[j].cmdrs;return (c&&c[k])||('Commander '+(k+1));};
+const ensureDecks=r=>{if(!r.decks){r.decks=[];if(r.commanders&&r.commanders[0])r.decks.push({c:[r.commanders[0]]});}return r;};
+ROSTER.forEach(ensureDecks);
 const nm=j=>{const p=S.players[j],r=p.rid&&ROSTER.find(x=>x.id===p.rid);return (r?r.name:p.name)||'Spieler '+(j+1);};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 
@@ -96,7 +99,7 @@ function chips(el,vals,key,cb){
 }
 function newGame(clear){
  const old=clear===true?[]:(S.players||[]);
- S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},name:(old[k]&&old[k].name)||'',rid:(old[k]&&old[k].rid)||'',partner:!!(old[k]&&old[k].partner),cmd2:{}}));
+ S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},name:(old[k]&&old[k].name)||'',rid:(old[k]&&old[k].rid)||'',partner:!!(old[k]&&old[k].partner),cmdrs:(old[k]&&old[k].cmdrs)||[],cmd2:{}}));
  S.playing=true;save();show();
 }
 function layout(n,i){
@@ -190,6 +193,75 @@ function refreshNames(){
 function mkBtn(b,text,fn,extra){
  const x=document.createElement('button');x.textContent=text;x.onclick=fn;if(extra)x.style.cssText=extra;b.appendChild(x);return x;
 }
+
+async function scry(q){
+ const res=await fetch('https://api.scryfall.com/cards/search?q='+encodeURIComponent(q)+'&unique=cards&order=name');
+ if(res.status===404)return [];
+ if(!res.ok)throw new Error('http');
+ const j=await res.json();
+ return j.data.slice(0,12).map(c=>c.name);
+}
+function openDecks(r,assignFn,onClose){
+ ensureDecks(r);
+ const {ov,box}=fsOverlay(null);
+ const close=()=>{ov.remove();if(onClose)onClose();};
+ const head=(b,t,sub)=>{const x=document.createElement('h2');x.textContent=t;x.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(x);
+  if(sub){const s=document.createElement('div');s.textContent=sub;s.style.opacity='.7';b.appendChild(s);}};
+ const drawList=()=>{
+  box.innerHTML='<div class="box"></div>';const b=box.firstChild;
+  head(b,r.name,'Commander wählen oder hinzufügen');
+  if(assignFn)mkBtn(b,'Ohne Commander',()=>{assignFn(r,null);ov.remove();});
+  if(!r.decks.length){const e=document.createElement('div');e.textContent='Noch keine Commander gespeichert.';e.style.opacity='.7';b.appendChild(e);}
+  r.decks.forEach(d=>{
+   const row=document.createElement('div');row.className='cr';row.style.gap='6px';
+   const s1=document.createElement('button');s1.style.flex='1';s1.textContent=d.c.join(' + ');
+   if(assignFn)s1.onclick=()=>{assignFn(r,d);ov.remove();};else s1.disabled=true;
+   const x=document.createElement('button');x.textContent='✕';
+   x.onclick=()=>{if(!confirm(d.c.join(' + ')+' löschen?'))return;r.decks=r.decks.filter(y=>y!==d);saveRoster();drawList();};
+   row.append(s1,x);b.appendChild(row);
+  });
+  mkBtn(b,'＋ Commander hinzufügen',drawSearch);
+  mkBtn(b,assignFn?'Abbrechen':'Fertig',close);
+ };
+ const drawSearch=()=>{
+  let sel=[],partnerMode=false,token=0,timer=null;
+  box.innerHTML='<div class="box"></div>';const b=box.firstChild;
+  head(b,'Commander suchen','Nur echte Karten aus der Scryfall-Datenbank');
+  const selDiv=document.createElement('div');selDiv.style.fontWeight='600';b.appendChild(selDiv);
+  const inp=document.createElement('input');inp.type='text';inp.placeholder='Kartenname…';inp.autocapitalize='off';inp.autocomplete='off';inp.spellcheck=false;b.appendChild(inp);
+  const res=document.createElement('div');res.style.cssText='display:flex;flex-direction:column;gap:8px';b.appendChild(res);
+  const act=document.createElement('div');act.style.cssText='display:flex;flex-direction:column;gap:8px';b.appendChild(act);
+  const renderAct=()=>{
+   selDiv.textContent=sel.length?'Gewählt: '+sel.join(' + '):'';
+   inp.style.display=sel.length>=2?'none':'';
+   inp.placeholder=partnerMode?'Partner suchen…':'Kartenname…';
+   act.innerHTML='';
+   if(sel.length)mkBtn(act,'Speichern',()=>{
+    const key=sel.join('|');let d=r.decks.find(y=>y.c.join('|')===key);
+    if(!d){d={c:sel.slice()};r.decks.push(d);saveRoster();}
+    if(assignFn){assignFn(r,d);ov.remove();}else drawList();},'background:#15803d');
+   if(sel.length===1&&!partnerMode)mkBtn(act,'＋ Partner suchen',()=>{partnerMode=true;inp.value='';res.innerHTML='';renderAct();inp.focus();});
+   if(sel.length)mkBtn(act,'Auswahl löschen',()=>{sel=[];partnerMode=false;inp.value='';res.innerHTML='';renderAct();});
+   mkBtn(act,'Abbrechen',drawList);
+  };
+  const doSearch=async()=>{
+   const t=inp.value.trim();
+   if(t.length<2){res.innerHTML='';return;}
+   const my=++token;res.textContent='Suche…';
+   try{
+    const q=(partnerMode?t+' (is:partner OR t:background)':t+' is:commander')+' game:paper';
+    const names=await scry(q);
+    if(my!==token)return;
+    res.innerHTML='';
+    if(!names.length){res.textContent='Keine Treffer.';return;}
+    names.forEach(n=>mkBtn(res,n,()=>{if(sel.includes(n))return;sel.push(n);inp.value='';res.innerHTML='';renderAct();}));
+   }catch(e){if(my===token)res.textContent='Suche nicht möglich (Internet nötig).';}
+  };
+  inp.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(doSearch,400);});
+  renderAct();
+ };
+ drawList();
+}
 function openPicker(i){
  const p=S.players[i];
  const {ov,box}=fsOverlay(i);
@@ -201,11 +273,11 @@ function openPicker(i){
   if(!ROSTER.length){const e=document.createElement('div');e.textContent='Noch keine Spieler gespeichert.';e.style.opacity='.7';b.appendChild(e);}
   ROSTER.forEach(r=>{
    const used=S.players.some((q,k)=>k!==i&&q.rid===r.id);
-   const c=(r.commanders&&r.commanders[0])?' – '+r.commanders[0]:'';
+   ensureDecks(r);
    const row=document.createElement('div');row.className='cr';row.style.gap='6px';
    const s1=document.createElement('button');s1.style.flex='1';
-   s1.textContent=r.name+c+(used?' (belegt)':'');s1.disabled=used;if(used)s1.style.opacity='.4';
-   s1.onclick=()=>assign(r);
+   s1.textContent=r.name+(r.decks.length?' ('+r.decks.length+' Commander)':'')+(used?' (belegt)':'');s1.disabled=used;if(used)s1.style.opacity='.4';
+   s1.onclick=()=>openDecks(r,deck=>{p.rid=r.id;p.name=r.name;p.cmdrs=deck?deck.c.slice():[];p.partner=p.cmdrs.length===2;save();S.players.forEach((_,k)=>{if($('#nm'+k))upd(k);});ov.remove();});
    const d=document.createElement('button');d.textContent='✕';
    d.onclick=()=>{if(!confirm(r.name+' löschen?'))return;ROSTER=ROSTER.filter(x=>x!==r);saveRoster();refreshNames();drawList();};
    row.append(s1,d);b.appendChild(row);
@@ -219,7 +291,7 @@ function openPicker(i){
   mkBtn(b,'Gespeicherte Spieler ('+ROSTER.length+')',drawList);
   mkBtn(b,'＋ Neuen Spieler speichern',()=>{
    const v=prompt('Name des neuen Spielers');if(!v||!v.trim())return;
-   const r={id:newId(),name:v.trim().slice(0,14),commanders:[]};ROSTER.push(r);saveRoster();assign(r);});
+   const r={id:newId(),name:v.trim().slice(0,14),commanders:[],decks:[]};ROSTER.push(r);saveRoster();assign(r);});
   mkBtn(b,'Freier Name…',()=>{
    const v=prompt('Name des Spielers',nm(i));if(v===null)return;
    p.rid='';p.name=v.trim().slice(0,14);save();refreshNames();ov.remove();});
@@ -238,17 +310,17 @@ function openRoster(){
    const row=document.createElement('div');row.className='cr';row.style.gap='6px';
    const n=document.createElement('button');n.textContent=r.name;n.style.flex='1';
    n.onclick=()=>{const v=prompt('Name',r.name);if(v&&v.trim()){r.name=v.trim().slice(0,14);saveRoster();refreshNames();draw();}};
+   ensureDecks(r);
    const c=document.createElement('button');c.style.flex='1';
-   c.textContent=(r.commanders&&r.commanders[0])||'Commander +';
-   c.onclick=()=>{const v=prompt('Commander von '+r.name,(r.commanders&&r.commanders[0])||'');
-    if(v===null)return;r.commanders=v.trim()?[v.trim().slice(0,40)]:[];saveRoster();draw();};
+   c.textContent=r.decks.length?r.decks.length+' Commander':'Commander +';
+   c.onclick=()=>openDecks(r,null,draw);
    const d=document.createElement('button');d.textContent='✕';
    d.onclick=()=>{if(!confirm(r.name+' löschen?'))return;ROSTER=ROSTER.filter(x=>x!==r);saveRoster();draw();};
    row.append(n,c,d);b.appendChild(row);
   });
   mkBtn(b,'＋ Spieler hinzufügen',()=>{
    const v=prompt('Name des neuen Spielers');if(!v||!v.trim())return;
-   ROSTER.push({id:newId(),name:v.trim().slice(0,14),commanders:[]});saveRoster();draw();});
+   ROSTER.push({id:newId(),name:v.trim().slice(0,14),commanders:[],decks:[]});saveRoster();draw();});
   mkBtn(b,'Fertig',()=>ov.remove());
  };
  draw();
@@ -270,6 +342,7 @@ function openCmd(i){
  const draw=()=>{
   box.innerHTML='<div class="box"></div>';const b=box.firstChild;
   const ti=document.createElement('h2');ti.textContent=nm(i);ti.style.cssText='margin:0 0 8px;font-size:2rem';b.appendChild(ti);
+  if(p.cmdrs&&p.cmdrs.length){const cl=document.createElement('div');cl.textContent=p.cmdrs.join(' + ');cl.style.opacity='.7';b.appendChild(cl);}
   const h1=document.createElement('h4');h1.textContent='Counter';b.appendChild(h1);
   COUNTERS.forEach(c=>{const v=p[c.key]||0;
    b.appendChild(row(`${c.icon} ${c.label}`,v,x=>p[c.key]=x,c.max&&v>=c.max,c.step||1));});
