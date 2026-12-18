@@ -49,14 +49,14 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 14</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 15</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button class="go" id="start">Start</button>
 </div>
 <div id="game"><div id="grid"></div><button id="menu">☰</button></div>
 <div id="panel">
- <button id="reset">Neues Spiel (gleiche Einstellungen)</button>
+ <button id="reset">Komplett zurücksetzen (inkl. Namen)</button>
  <button id="back">Zurück zum Setup</button>
  <button id="close">Schließen</button>
 </div>
@@ -78,8 +78,8 @@ function chips(el,vals,key,cb){
   if(S[key]===v)b.classList.add('sel');
   b.onclick=()=>{S[key]=v;chips(el,vals,key,cb);save();};el.appendChild(b);});
 }
-function newGame(){
- const old=S.players||[];
+function newGame(clear){
+ const old=clear===true?[]:(S.players||[]);
  S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},name:(old[k]&&old[k].name)||''}));
  S.playing=true;save();show();
 }
@@ -170,10 +170,10 @@ function openCmd(i){
 }
 chips($('#selN'),[2,3,4,5,6],'n');
 chips($('#selL'),[20,25,30,40],'start');
-$('#start').onclick=newGame;
+$('#start').onclick=()=>newGame(false);
 $('#menu').onclick=()=>$('#panel').classList.add('open');
 $('#close').onclick=()=>$('#panel').classList.remove('open');
-$('#reset').onclick=()=>{$('#panel').classList.remove('open');newGame();};
+$('#reset').onclick=()=>{$('#panel').classList.remove('open');newGame(true);};
 $('#back').onclick=()=>{S.playing=false;save();$('#panel').classList.remove('open');show();};
 let wl=null;
 async function lock(){try{wl=await navigator.wakeLock.request('screen');}catch(e){}}
