@@ -48,7 +48,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 11</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 12</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button class="go" id="start">Start</button>
@@ -61,7 +61,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 </div>
 <script>
 const KO_AT_ZERO_LIFE=false;
-const SKULL='<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" fill="rgba(255,255,255,.28)" stroke="#000" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(100,122) rotate(35)"><rect x="-85" y="-8" width="170" height="16" rx="8"/><circle cx="-85" cy="-10" r="12"/><circle cx="-85" cy="10" r="12"/><circle cx="85" cy="-10" r="12"/><circle cx="85" cy="10" r="12"/></g><g transform="translate(100,122) rotate(-35)"><rect x="-85" y="-8" width="170" height="16" rx="8"/><circle cx="-85" cy="-10" r="12"/><circle cx="-85" cy="10" r="12"/><circle cx="85" cy="-10" r="12"/><circle cx="85" cy="10" r="12"/></g><path d="M100 28C142 28 162 58 157 90C155 105 147 112 141 118L141 136C141 141 137 145 132 145L68 145C63 145 59 141 59 136L59 118C53 112 45 105 43 90C38 58 58 28 100 28Z"/><ellipse cx="77" cy="92" rx="14" ry="16" fill="#000"/><ellipse cx="123" cy="92" rx="14" ry="16" fill="#000"/><path d="M100 106L91 124L109 124Z" fill="#000"/><path d="M81 132V145M91 134V145M100 134V145M109 134V145M119 132V145" fill="none" stroke-width="4"/></svg>';
+const SKULL='<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" fill="#fff" stroke="#000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"><path d="M100 8C152 8 190 44 190 92C190 110 184 122 176 130C172 134 172 140 168 144L152 150L152 178C152 186 146 192 138 192L62 192C54 192 48 186 48 178L48 150L32 144C28 140 28 134 24 130C16 122 10 110 10 92C10 44 48 8 100 8Z"/><ellipse cx="63" cy="98" rx="22" ry="28" transform="rotate(14 63 98)" fill="#000" stroke="none"/><ellipse cx="137" cy="98" rx="22" ry="28" transform="rotate(-14 137 98)" fill="#000" stroke="none"/><path d="M100 126C109 126 115 139 113 149C111 156 105 157 100 154C95 157 89 156 87 149C85 139 91 126 100 126Z" fill="#000" stroke="none"/><path d="M80 192V172M100 192V172M120 192V172" fill="none" stroke-width="7"/></svg>';
 const PHI='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-0.2em"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="5.5"/><path d="M12 5v14"/></svg>';
 const COUNTERS=[{key:'poison',label:'Gift',icon:PHI,max:10},{key:'tax',label:'Commander-Steuer',icon:'🪙'}];
 const COLORS=['#b91c1c','#1d4ed8','#15803d','#a16207','#7e22ce','#0e7490'];
@@ -160,7 +160,7 @@ function openCmd(i){
   if(S.n>1){
    const h2=document.createElement('h4');h2.textContent='⚔ Commander-Schaden von';b.appendChild(h2);
    S.players.forEach((q,j)=>{if(j===i)return;const v=p.cmd[j]||0;
-    b.appendChild(row(`<span style="color:${COLORS[j]}">●</span> ${nm(j)}`,v,x=>p.cmd[j]=x,v>=21));});}
+    b.appendChild(row(`<span style="color:${COLORS[j]}">●</span> ${nm(j)}`,v,x=>{p.life-=x-v;p.cmd[j]=x;},v>=21));});}
   const c=document.createElement('button');c.textContent='Fertig';c.onclick=()=>box.classList.remove('open');b.appendChild(c);
  };
  draw();
