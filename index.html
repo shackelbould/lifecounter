@@ -24,6 +24,9 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .in.r0{width:100cqw;height:100cqh}
 .half{position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:center;font-size:3rem;opacity:.5}
 .half.m{left:0;padding-left:8%}.half.p{right:0;justify-content:flex-end;padding-right:8%}
+.skull{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:min(55cqmin,55vw);opacity:.85;display:none;pointer-events:none}
+.tile.ko{filter:grayscale(1) brightness(.5)}
+.tile.ko .skull{display:block}
 .life{font-size:min(28cqmin,30vw);font-weight:700;pointer-events:none;text-shadow:0 2px 8px #0008}
 .topbar{position:absolute;top:4%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2}
 .tr{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
@@ -44,7 +47,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 9</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 10</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button class="go" id="start">Start</button>
@@ -56,6 +59,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
  <button id="close">Schließen</button>
 </div>
 <script>
+const KO_AT_ZERO_LIFE=false;
 const PHI='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-0.2em"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="5.5"/><path d="M12 5v14"/></svg>';
 const COUNTERS=[{key:'poison',label:'Gift',icon:PHI,max:10},{key:'tax',label:'Commander-Steuer',icon:'🪙'}];
 const COLORS=['#b91c1c','#1d4ed8','#15803d','#a16207','#7e22ce','#0e7490'];
@@ -97,7 +101,7 @@ function show(){
   const rot=L.span?'0deg':L.r;
   t.innerHTML=`<div class="in ${L.span||L.flat&&rot==='0deg'?'r0':''}" style="--r:${rot}">
    <div class="half m" data-d="-1">−</div><div class="half p" data-d="1">+</div>
-   <div class="life" id="life${i}"></div>
+   <div class="skull" id="sk${i}">💀</div><div class="life" id="life${i}"></div>
    <div class="topbar"><div class="tr"><button class="cbtn nm" id="nm${i}"></button><button class="cbtn" id="cb${i}">☰</button></div><div class="tr">${COUNTERS.map(c=>`<button class="cbtn" id="ct${i}_${c.key}" style="display:none"></button>`).join('')}</div></div>
    <div class="bottombar" id="cd${i}"></div>
    <div class="cmd" id="cmd${i}"></div></div>`;
@@ -111,8 +115,12 @@ function show(){
  });
  $('#menu').style.display=n===2?'block':'block';
 }
+function isKO(p){
+ return (p.poison||0)>=10||Object.values(p.cmd||{}).some(v=>v>=21)||(KO_AT_ZERO_LIFE&&p.life<=0);
+}
 function upd(i){
  const p=S.players[i];
+ $('#life'+i).closest('.tile').classList.toggle('ko',isKO(p));
  $('#nm'+i).textContent=nm(i);
  $('#life'+i).textContent=p.life;
  COUNTERS.forEach(c=>{const b=$('#ct'+i+'_'+c.key),v=p[c.key]||0;b.style.display=v>0?'':'none';b.innerHTML=c.icon+' '+v;});
