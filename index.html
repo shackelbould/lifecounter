@@ -25,7 +25,9 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .half{position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:center;font-size:3rem;opacity:.5}
 .half.m{left:0;padding-left:8%}.half.p{right:0;justify-content:flex-end;padding-right:8%}
 .life{font-size:min(28cqmin,30vw);font-weight:700;pointer-events:none;text-shadow:0 2px 8px #0008}
-.topbar{position:absolute;top:4%;left:0;right:0;display:flex;justify-content:center;gap:8px;z-index:2}
+.topbar{position:absolute;top:4%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2}
+.tr{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.nm{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1rem!important}
 .cbtn{background:#0006;border-radius:20px;padding:6px 20px;font-size:1.3rem}
 .bottombar{position:absolute;bottom:4%;left:0;right:0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;z-index:2;pointer-events:none}
 .cd{background:#0006;border-radius:14px;padding:3px 10px;font-size:.95rem}
@@ -42,7 +44,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 7</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 9</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button class="go" id="start">Start</button>
@@ -60,6 +62,7 @@ const COLORS=['#b91c1c','#1d4ed8','#15803d','#a16207','#7e22ce','#0e7490'];
 const KEY='lifecounter-state-v1';
 let S=JSON.parse(localStorage.getItem(KEY)||'null')||{n:4,start:40,players:null,playing:false};
 const $=s=>document.querySelector(s);
+const nm=j=>(S.players[j].name||'Spieler '+(j+1));
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 
 function chips(el,vals,key,cb){
@@ -69,7 +72,8 @@ function chips(el,vals,key,cb){
   b.onclick=()=>{S[key]=v;chips(el,vals,key,cb);save();};el.appendChild(b);});
 }
 function newGame(){
- S.players=Array.from({length:S.n},()=>({life:S.start,poison:0,cmd:{}}));
+ const old=S.players||[];
+ S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},name:(old[k]&&old[k].name)||''}));
  S.playing=true;save();show();
 }
 function layout(n,i){
@@ -94,12 +98,14 @@ function show(){
   t.innerHTML=`<div class="in ${L.span||L.flat&&rot==='0deg'?'r0':''}" style="--r:${rot}">
    <div class="half m" data-d="-1">−</div><div class="half p" data-d="1">+</div>
    <div class="life" id="life${i}"></div>
-   <div class="topbar"><button class="cbtn" id="cb${i}">☰</button>${COUNTERS.map(c=>`<button class="cbtn" id="ct${i}_${c.key}" style="display:none"></button>`).join('')}</div>
+   <div class="topbar"><div class="tr"><button class="cbtn nm" id="nm${i}"></button><button class="cbtn" id="cb${i}">☰</button></div><div class="tr">${COUNTERS.map(c=>`<button class="cbtn" id="ct${i}_${c.key}" style="display:none"></button>`).join('')}</div></div>
    <div class="bottombar" id="cd${i}"></div>
    <div class="cmd" id="cmd${i}"></div></div>`;
   g.appendChild(t);
   t.querySelectorAll('.half').forEach(h=>hold(h,i,+h.dataset.d));
   t.querySelector('#cb'+i).onclick=()=>openCmd(i);
+  t.querySelector('#nm'+i).onclick=()=>{const v=prompt('Name des Spielers',nm(i));
+   if(v===null)return;p.name=v.trim().slice(0,14);save();S.players.forEach((_,k)=>upd(k));};
   COUNTERS.forEach(c=>{t.querySelector('#ct'+i+'_'+c.key).onclick=()=>{p[c.key]=(p[c.key]||0)+1;upd(i);save();};});
   upd(i);
  });
@@ -107,6 +113,7 @@ function show(){
 }
 function upd(i){
  const p=S.players[i];
+ $('#nm'+i).textContent=nm(i);
  $('#life'+i).textContent=p.life;
  COUNTERS.forEach(c=>{const b=$('#ct'+i+'_'+c.key),v=p[c.key]||0;b.style.display=v>0?'':'none';b.innerHTML=c.icon+' '+v;});
  $('#cd'+i).innerHTML=S.players.map((q,j)=>{if(j===i)return '';const v=p.cmd[j]||0;
@@ -143,7 +150,7 @@ function openCmd(i){
   if(S.n>1){
    const h2=document.createElement('h4');h2.textContent='⚔ Commander-Schaden von';b.appendChild(h2);
    S.players.forEach((q,j)=>{if(j===i)return;const v=p.cmd[j]||0;
-    b.appendChild(row(`<span style="color:${COLORS[j]}">●</span> Spieler ${j+1}`,v,x=>p.cmd[j]=x,v>=21));});}
+    b.appendChild(row(`<span style="color:${COLORS[j]}">●</span> ${nm(j)}`,v,x=>p.cmd[j]=x,v>=21));});}
   const c=document.createElement('button');c.textContent='Fertig';c.onclick=()=>box.classList.remove('open');b.appendChild(c);
  };
  draw();
