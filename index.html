@@ -25,14 +25,16 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .half{position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:center;font-size:3rem;opacity:.5}
 .half.m{left:0;padding-left:8%}.half.p{right:0;justify-content:flex-end;padding-right:8%}
 .life{font-size:min(28cqmin,30vw);font-weight:700;pointer-events:none;text-shadow:0 2px 8px #0008}
-.badges{position:absolute;bottom:6%;left:0;right:0;display:flex;justify-content:center;gap:10px;z-index:2}
-.badge{background:#0006;border-radius:20px;padding:6px 12px;font-size:1rem}
-.cmd{position:absolute;inset:0;background:#000d;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px}
+.topbar{position:absolute;top:4%;left:0;right:0;display:flex;justify-content:center;z-index:2}
+.cbtn{background:#0006;border-radius:20px;padding:8px 18px;font-size:1.1rem}
+.cmd{position:absolute;inset:0;background:#000e;z-index:5;display:none;overflow-y:auto;padding:10px}
+.cmd .box{margin:auto;display:flex;flex-direction:column;align-items:center;gap:8px}
+.cmd h4{margin:6px 0 0;opacity:.7;font-weight:600}
 .cmd.open{display:flex}
 .cr{display:flex;align-items:center;gap:10px;font-size:1.1rem}
 .cr b{min-width:2ch;text-align:center;font-size:1.4rem}
 .cr button{padding:6px 14px}
-#menu{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;width:46px;height:46px;border-radius:50%;background:#000c;border:2px solid #fff6;padding:0;font-size:1.3rem}
+#menu{position:absolute;right:8px;top:calc(env(safe-area-inset-top) + 4px);z-index:20;width:40px;height:40px;opacity:.6;border-radius:50%;background:#000c;border:2px solid #fff6;padding:0;font-size:1.3rem}
 #panel{position:fixed;inset:0;background:#000d;z-index:30;display:none;flex-direction:column;gap:14px;align-items:center;justify-content:center}
 #panel.open{display:flex}
 </style></head><body>
@@ -49,6 +51,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
  <button id="close">Schließen</button>
 </div>
 <script>
+const COUNTERS=[{key:'poison',label:'Gift',icon:'☠',max:10}];
 const COLORS=['#b91c1c','#1d4ed8','#15803d','#a16207','#7e22ce','#0e7490'];
 const KEY='lifecounter-state-v1';
 let S=JSON.parse(localStorage.getItem(KEY)||'null')||{n:4,start:40,players:null,playing:false};
@@ -87,11 +90,10 @@ function show(){
   t.innerHTML=`<div class="in ${L.span||L.flat&&rot==='0deg'?'r0':''}" style="--r:${rot}">
    <div class="half m" data-d="-1">−</div><div class="half p" data-d="1">+</div>
    <div class="life" id="life${i}"></div>
-   <div class="badges"><span class="badge" id="po${i}"></span><span class="badge" id="cb${i}">⚔</span></div>
+   <div class="topbar"><button class="cbtn" id="cb${i}">☰ Counter</button></div>
    <div class="cmd" id="cmd${i}"></div></div>`;
   g.appendChild(t);
   t.querySelectorAll('.half').forEach(h=>hold(h,i,+h.dataset.d));
-  t.querySelector('#po'+i).onclick=()=>{p.poison=(p.poison+1)%11;upd(i);save();};
   t.querySelector('#cb'+i).onclick=()=>openCmd(i);
   upd(i);
  });
@@ -100,7 +102,7 @@ function show(){
 function upd(i){
  const p=S.players[i];
  $('#life'+i).textContent=p.life;
- $('#po'+i).textContent='☠ '+p.poison;
+ 
 }
 function hold(el,i,d){
  let to,iv,held=false;
@@ -117,17 +119,23 @@ function hold(el,i,d){
 function openCmd(i){
  const box=$('#cmd'+i),p=S.players[i];
  box.classList.add('open');
+ const row=(label,v,set,warn)=>{
+  const r=document.createElement('div');r.className='cr';
+  r.innerHTML=`<span>${label}</span><button>−</button><b style="${warn?'color:#f87171':''}">${v}</b><button>+</button>`;
+  const [m,pl]=r.querySelectorAll('button');
+  m.onclick=()=>{set(Math.max(0,v-1));save();draw();};
+  pl.onclick=()=>{set(v+1);save();draw();};
+  return r;};
  const draw=()=>{
-  box.innerHTML='<div>Commander-Schaden erhalten von:</div>';
-  S.players.forEach((q,j)=>{if(j===i)return;
-   const v=p.cmd[j]||0;
-   const r=document.createElement('div');r.className='cr';
-   r.innerHTML=`<span style="color:${COLORS[j]}">● Spieler ${j+1}</span><button>−</button><b style="${v>=21?'color:#f87171':''}">${v}</b><button>+</button>`;
-   const [m,pl]=r.querySelectorAll('button');
-   m.onclick=()=>{p.cmd[j]=Math.max(0,v-1);save();draw();};
-   pl.onclick=()=>{p.cmd[j]=v+1;save();draw();};
-   box.appendChild(r);});
-  const c=document.createElement('button');c.textContent='Fertig';c.onclick=()=>box.classList.remove('open');box.appendChild(c);
+  box.innerHTML='<div class="box"></div>';const b=box.firstChild;
+  const h1=document.createElement('h4');h1.textContent='Counter';b.appendChild(h1);
+  COUNTERS.forEach(c=>{const v=p[c.key]||0;
+   b.appendChild(row(`${c.icon} ${c.label}`,v,x=>p[c.key]=x,c.max&&v>=c.max));});
+  if(S.n>1){
+   const h2=document.createElement('h4');h2.textContent='⚔ Commander-Schaden von';b.appendChild(h2);
+   S.players.forEach((q,j)=>{if(j===i)return;const v=p.cmd[j]||0;
+    b.appendChild(row(`<span style="color:${COLORS[j]}">●</span> Spieler ${j+1}`,v,x=>p.cmd[j]=x,v>=21));});}
+  const c=document.createElement('button');c.textContent='Fertig';c.onclick=()=>box.classList.remove('open');b.appendChild(c);
  };
  draw();
 }
