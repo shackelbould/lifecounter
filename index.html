@@ -59,7 +59,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 23</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 24</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -210,6 +210,7 @@ function openDecks(r,assignFn,onClose){
  const drawList=()=>{
   box.innerHTML='<div class="box"></div>';const b=box.firstChild;
   head(b,r.name,'Commander wählen oder hinzufügen');
+  if(!assignFn){const hn=document.createElement('div');hn.textContent='Ausgewählt wird im Spiel: Tipp auf den Namen oder ☰ → Commander.';hn.style.opacity='.7';b.appendChild(hn);}
   if(assignFn)mkBtn(b,'Ohne Commander',()=>{assignFn(r,null);ov.remove();});
   if(!r.decks.length){const e=document.createElement('div');e.textContent='Noch keine Commander gespeichert.';e.style.opacity='.7';b.appendChild(e);}
   r.decks.forEach(d=>{
@@ -262,6 +263,16 @@ function openDecks(r,assignFn,onClose){
  };
  drawList();
 }
+function chooseCommander(i,cb){
+ const p=S.players[i];
+ let r=p.rid&&ROSTER.find(x=>x.id===p.rid);
+ if(!r)r={id:'',name:nm(i),decks:[],commanders:[]};
+ openDecks(r,(rr,deck)=>{
+  p.cmdrs=deck?deck.c.slice():[];p.partner=p.cmdrs.length===2;save();
+  S.players.forEach((_,k)=>{if($('#nm'+k))upd(k);});
+  if(cb)cb();
+ });
+}
 function openPicker(i){
  const p=S.players[i];
  const {ov,box}=fsOverlay(i);
@@ -288,6 +299,7 @@ function openPicker(i){
   box.innerHTML='<div class="box"></div>';const b=box.firstChild;
   head(b,'Spieler wählen');
   const cur=document.createElement('div');cur.textContent='Aktuell: '+nm(i);cur.style.opacity='.7';b.appendChild(cur);
+  mkBtn(b,'Commander wählen',()=>{ov.remove();chooseCommander(i);});
   mkBtn(b,'Gespeicherte Spieler ('+ROSTER.length+')',drawList);
   mkBtn(b,'＋ Neuen Spieler speichern',()=>{
    const v=prompt('Name des neuen Spielers');if(!v||!v.trim())return;
@@ -347,11 +359,10 @@ function openCmd(i){
   COUNTERS.forEach(c=>{const v=p[c.key]||0;
    b.appendChild(row(`${c.icon} ${c.label}`,v,x=>p[c.key]=x,c.max&&v>=c.max,c.step||1));});
   if(S.n>1){
-   const tg=document.createElement('button');
-   tg.textContent='Zwei Commander (Partner): '+(p.partner?'An':'Aus');
-   tg.style.background=p.partner?'#1d4ed8':'';
-   tg.onclick=()=>{p.partner=!p.partner;save();S.players.forEach((_,k)=>upd(k));draw();};
-   b.appendChild(tg);
+   const cb2=document.createElement('button');
+   cb2.textContent='Commander: '+((p.cmdrs&&p.cmdrs.length)?p.cmdrs.join(' + '):'wählen');
+   cb2.onclick=()=>chooseCommander(i,draw);
+   b.appendChild(cb2);
    const h2=document.createElement('h4');h2.textContent='⚔ Commander-Schaden von';b.appendChild(h2);
    S.players.forEach((q,j)=>{if(j===i)return;const v=p.cmd[j]||0,v2=(p.cmd2||{})[j]||0;
     const dot=`<span style="color:${COLORS[j]}">●</span> ${nm(j)}`;
