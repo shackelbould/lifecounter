@@ -58,9 +58,10 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 19</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 20</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
+ <button id="roster">Spieler &amp; Commander</button>
  <button class="go" id="start">Start</button>
 </div>
 <div id="game"><div id="grid"></div><button id="menu">☰</button></div>
@@ -79,7 +80,11 @@ const COLORS=['#b91c1c','#1d4ed8','#15803d','#a16207','#7e22ce','#0e7490'];
 const KEY='lifecounter-state-v1';
 let S=JSON.parse(localStorage.getItem(KEY)||'null')||{n:4,start:40,players:null,playing:false};
 const $=s=>document.querySelector(s);
-const nm=j=>(S.players[j].name||'Spieler '+(j+1));
+const RKEY='lifecounter-roster-v1';
+let ROSTER=[];try{ROSTER=JSON.parse(localStorage.getItem(RKEY)||'[]')||[];}catch(e){ROSTER=[];}
+const saveRoster=()=>localStorage.setItem(RKEY,JSON.stringify(ROSTER));
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const nm=j=>{const p=S.players[j],r=p.rid&&ROSTER.find(x=>x.id===p.rid);return (r?r.name:p.name)||'Spieler '+(j+1);};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 
 function chips(el,vals,key,cb){
@@ -90,7 +95,7 @@ function chips(el,vals,key,cb){
 }
 function newGame(clear){
  const old=clear===true?[]:(S.players||[]);
- S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},name:(old[k]&&old[k].name)||''}));
+ S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},name:(old[k]&&old[k].name)||'',rid:(old[k]&&old[k].rid)||''}));
  S.playing=true;save();show();
 }
 function layout(n,i){
@@ -121,8 +126,7 @@ function show(){
   t.querySelectorAll('.half').forEach(h=>hold(h,i,+h.dataset.d));
   t.querySelector('#cb'+i).onclick=()=>openCmd(i);
   t.querySelector('#ko'+i).onclick=()=>{p.ko=!p.ko;save();upd(i);};
-  t.querySelector('#nm'+i).onclick=()=>{const v=prompt('Name des Spielers',nm(i));
-   if(v===null)return;p.name=v.trim().slice(0,14);save();S.players.forEach((_,k)=>upd(k));};
+  t.querySelector('#nm'+i).onclick=()=>openPicker(i);
   COUNTERS.forEach(c=>{t.querySelector('#ct'+i+'_'+c.key).onclick=()=>{p[c.key]=(p[c.key]||0)+1;upd(i);save();};});
   upd(i);
  });
@@ -167,6 +171,74 @@ function hold(el,i,d){
  ['pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>{stop();save();}));
  el.addEventListener('contextmenu',e=>e.preventDefault());
 }
+
+function fsOverlay(i){
+ let rot='0deg',col='#222';
+ if(i!=null){const L=layout(S.n,i);rot=L.span?'0deg':L.r;col=COLORS[i];}
+ const side=rot==='90deg'||rot==='-90deg';
+ const ov=document.createElement('div');ov.className='fsmenu';
+ ov.innerHTML=`<div class="fsin" style="--r:${rot};--w:${side?'100vh':'100vw'};--h:${side?'100vw':'100vh'};background:linear-gradient(#000b,#000b),${col}"></div>`;
+ document.body.appendChild(ov);
+ return {ov,box:ov.firstChild};
+}
+function refreshNames(){
+ if(!S.playing||!S.players)return;
+ S.players.forEach((_,k)=>{if($('#nm'+k))upd(k);});
+}
+function mkBtn(b,text,fn,extra){
+ const x=document.createElement('button');x.textContent=text;x.onclick=fn;if(extra)x.style.cssText=extra;b.appendChild(x);return x;
+}
+function openPicker(i){
+ const p=S.players[i];
+ const {ov,box}=fsOverlay(i);
+ const assign=r=>{p.rid=r.id;p.name=r.name;save();refreshNames();ov.remove();};
+ const draw=()=>{
+  box.innerHTML='<div class="box"></div>';const b=box.firstChild;
+  const t=document.createElement('h2');t.textContent='Spieler wählen';t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);
+  const cur=document.createElement('div');cur.textContent='Aktuell: '+nm(i);cur.style.opacity='.7';b.appendChild(cur);
+  if(!ROSTER.length){const e=document.createElement('div');e.textContent='Noch keine Spieler gespeichert.';e.style.opacity='.7';b.appendChild(e);}
+  ROSTER.forEach(r=>{
+   const used=S.players.some((q,k)=>k!==i&&q.rid===r.id);
+   const c=(r.commanders&&r.commanders[0])?' – '+r.commanders[0]:'';
+   const x=mkBtn(b,r.name+c+(used?' (belegt)':''),()=>assign(r),used?'opacity:.4':'');
+   x.disabled=used;
+  });
+  mkBtn(b,'＋ Neuen Spieler speichern',()=>{
+   const v=prompt('Name des neuen Spielers');if(!v||!v.trim())return;
+   const r={id:newId(),name:v.trim().slice(0,14),commanders:[]};ROSTER.push(r);saveRoster();assign(r);});
+  mkBtn(b,'Freier Name…',()=>{
+   const v=prompt('Name des Spielers',nm(i));if(v===null)return;
+   p.rid='';p.name=v.trim().slice(0,14);save();refreshNames();ov.remove();});
+  mkBtn(b,'Standardname',()=>{p.rid='';p.name='';save();refreshNames();ov.remove();});
+  mkBtn(b,'Abbrechen',()=>ov.remove());
+ };
+ draw();
+}
+function openRoster(){
+ const {ov,box}=fsOverlay(null);
+ const draw=()=>{
+  box.innerHTML='<div class="box"></div>';const b=box.firstChild;
+  const t=document.createElement('h2');t.textContent='Gespeicherte Spieler';t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);
+  if(!ROSTER.length){const e=document.createElement('div');e.textContent='Noch keine Spieler gespeichert.';e.style.opacity='.7';b.appendChild(e);}
+  ROSTER.forEach(r=>{
+   const row=document.createElement('div');row.className='cr';row.style.gap='6px';
+   const n=document.createElement('button');n.textContent=r.name;n.style.flex='1';
+   n.onclick=()=>{const v=prompt('Name',r.name);if(v&&v.trim()){r.name=v.trim().slice(0,14);saveRoster();refreshNames();draw();}};
+   const c=document.createElement('button');c.style.flex='1';
+   c.textContent=(r.commanders&&r.commanders[0])||'Commander +';
+   c.onclick=()=>{const v=prompt('Commander von '+r.name,(r.commanders&&r.commanders[0])||'');
+    if(v===null)return;r.commanders=v.trim()?[v.trim().slice(0,40)]:[];saveRoster();draw();};
+   const d=document.createElement('button');d.textContent='✕';
+   d.onclick=()=>{if(!confirm(r.name+' löschen?'))return;ROSTER=ROSTER.filter(x=>x!==r);saveRoster();draw();};
+   row.append(n,c,d);b.appendChild(row);
+  });
+  mkBtn(b,'＋ Spieler hinzufügen',()=>{
+   const v=prompt('Name des neuen Spielers');if(!v||!v.trim())return;
+   ROSTER.push({id:newId(),name:v.trim().slice(0,14),commanders:[]});saveRoster();draw();});
+  mkBtn(b,'Fertig',()=>ov.remove());
+ };
+ draw();
+}
 function openCmd(i){
  const p=S.players[i];
  const L=layout(S.n,i),rot=L.span?'0deg':L.r,side=rot==='90deg'||rot==='-90deg';
@@ -197,6 +269,7 @@ function openCmd(i){
 }
 chips($('#selN'),[2,3,4,5,6],'n');
 chips($('#selL'),[20,25,30,40],'start');
+$('#roster').onclick=openRoster;
 $('#start').onclick=()=>newGame(false);
 $('#menu').onclick=()=>$('#panel').classList.add('open');
 $('#close').onclick=()=>$('#panel').classList.remove('open');
