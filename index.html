@@ -58,7 +58,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 21</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 22</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -84,6 +84,7 @@ const RKEY='lifecounter-roster-v1';
 let ROSTER=[];try{ROSTER=JSON.parse(localStorage.getItem(RKEY)||'[]')||[];}catch(e){ROSTER=[];}
 const saveRoster=()=>localStorage.setItem(RKEY,JSON.stringify(ROSTER));
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const cname=(j,k)=>{const p=S.players[j],r=p.rid&&ROSTER.find(x=>x.id===p.rid);return (r&&r.commanders&&r.commanders[k])||('Commander '+(k+1));};
 const nm=j=>{const p=S.players[j],r=p.rid&&ROSTER.find(x=>x.id===p.rid);return (r?r.name:p.name)||'Spieler '+(j+1);};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 
@@ -95,7 +96,7 @@ function chips(el,vals,key,cb){
 }
 function newGame(clear){
  const old=clear===true?[]:(S.players||[]);
- S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},name:(old[k]&&old[k].name)||'',rid:(old[k]&&old[k].rid)||''}));
+ S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},name:(old[k]&&old[k].name)||'',rid:(old[k]&&old[k].rid)||'',partner:!!(old[k]&&old[k].partner),cmd2:{}}));
  S.playing=true;save();show();
 }
 function layout(n,i){
@@ -146,7 +147,7 @@ function showDl(i){
  pl.textContent=v>0?'+'+v:'';
 }
 function isKO(p){
- return !!p.ko||(p.poison||0)>=10||Object.values(p.cmd||{}).some(v=>v>=21)||(KO_AT_ZERO_LIFE&&p.life<=0);
+ return !!p.ko||(p.poison||0)>=10||Object.values(p.cmd||{}).some(v=>v>=21)||Object.entries(p.cmd2||{}).some(([j,v])=>v>=21&&S.players[j]&&S.players[j].partner)||(KO_AT_ZERO_LIFE&&p.life<=0);
 }
 function upd(i){
  const p=S.players[i];
@@ -155,8 +156,9 @@ function upd(i){
  $('#ko'+i).classList.toggle('on',!!p.ko);
  $('#life'+i).textContent=p.life;
  COUNTERS.forEach(c=>{const b=$('#ct'+i+'_'+c.key),v=p[c.key]||0;b.style.display=v>0?'':'none';b.innerHTML=c.icon+' '+v;});
- $('#cd'+i).innerHTML=S.players.map((q,j)=>{if(j===i)return '';const v=p.cmd[j]||0;
-  return `<span class="cd${v>=21?' hot':''}"><span style="color:${COLORS[j]}">●</span> ${v}</span>`;}).join('');
+ $('#cd'+i).innerHTML=S.players.map((q,j)=>{if(j===i)return '';const v=p.cmd[j]||0,v2=(p.cmd2||{})[j]||0;
+  const two=!!q.partner,hot=v>=21||(two&&v2>=21);
+  return `<span class="cd${hot?' hot':''}"><span style="color:${COLORS[j]}">●</span> ${two?v+' | '+v2:v}</span>`;}).join('');
  
 }
 function hold(el,i,d){
@@ -272,9 +274,16 @@ function openCmd(i){
   COUNTERS.forEach(c=>{const v=p[c.key]||0;
    b.appendChild(row(`${c.icon} ${c.label}`,v,x=>p[c.key]=x,c.max&&v>=c.max,c.step||1));});
   if(S.n>1){
+   const tg=document.createElement('button');
+   tg.textContent='Zwei Commander (Partner): '+(p.partner?'An':'Aus');
+   tg.style.background=p.partner?'#1d4ed8':'';
+   tg.onclick=()=>{p.partner=!p.partner;save();S.players.forEach((_,k)=>upd(k));draw();};
+   b.appendChild(tg);
    const h2=document.createElement('h4');h2.textContent='⚔ Commander-Schaden von';b.appendChild(h2);
-   S.players.forEach((q,j)=>{if(j===i)return;const v=p.cmd[j]||0;
-    b.appendChild(row(`<span style="color:${COLORS[j]}">●</span> ${nm(j)}`,v,x=>{p.life-=x-v;p.cmd[j]=x;bump(i,-(x-v));},v>=21));});}
+   S.players.forEach((q,j)=>{if(j===i)return;const v=p.cmd[j]||0,v2=(p.cmd2||{})[j]||0;
+    const dot=`<span style="color:${COLORS[j]}">●</span> ${nm(j)}`;
+    b.appendChild(row(q.partner?dot+' · '+cname(j,0):dot,v,x=>{p.life-=x-v;p.cmd[j]=x;bump(i,-(x-v));},v>=21));
+    if(q.partner)b.appendChild(row(dot+' · '+cname(j,1),v2,x=>{p.life-=x-v2;p.cmd2=p.cmd2||{};p.cmd2[j]=x;bump(i,-(x-v2));},v2>=21));});}
   const c=document.createElement('button');c.textContent='Fertig';c.onclick=()=>ov.remove();b.appendChild(c);
  };
  draw();
