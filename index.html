@@ -49,15 +49,16 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 15</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 16</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button class="go" id="start">Start</button>
 </div>
 <div id="game"><div id="grid"></div><button id="menu">☰</button></div>
 <div id="panel">
- <button id="reset">Komplett zurücksetzen (inkl. Namen)</button>
- <button id="back">Zurück zum Setup</button>
+ <button id="soft">Reset</button>
+ <button id="reset">Full Reset</button>
+ <button id="back">Setup</button>
  <button id="close">Schließen</button>
 </div>
 <script>
@@ -173,7 +174,8 @@ chips($('#selL'),[20,25,30,40],'start');
 $('#start').onclick=()=>newGame(false);
 $('#menu').onclick=()=>$('#panel').classList.add('open');
 $('#close').onclick=()=>$('#panel').classList.remove('open');
-$('#reset').onclick=()=>{$('#panel').classList.remove('open');newGame(true);};
+$('#soft').onclick=()=>{if(!confirm('Wirklich zurücksetzen (ohne Namen)'))return;$('#panel').classList.remove('open');newGame(false);};
+$('#reset').onclick=()=>{if(!confirm('Wirklich zurücksetzen (inkl. Namen)'))return;$('#panel').classList.remove('open');newGame(true);};
 $('#back').onclick=()=>{S.playing=false;save();$('#panel').classList.remove('open');show();};
 let wl=null;
 async function lock(){try{wl=await navigator.wakeLock.request('screen');}catch(e){}}
