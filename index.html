@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -37,6 +37,13 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .bottombar{position:absolute;bottom:4%;left:0;right:0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;z-index:2;pointer-events:none}
 .cd{background:#0006;border-radius:14px;padding:3px 10px;font-size:.95rem}
 .cd.hot{background:#dc2626}
+.fsmenu{position:fixed;inset:0;z-index:40;background:#000}
+.fsin{position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);transform:translate(-50%,-50%) rotate(var(--r));overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 20px 24px}
+.fsin .box{margin:0 auto;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.fsin .cr{justify-content:space-between;font-size:1.3rem}
+.fsin .cr button{padding:10px 22px;font-size:1.3rem}
+.fsin h4{margin:10px 0 0;opacity:.7;font-weight:600}
+.fsin>.box>button{padding:14px}
 .cmd{position:absolute;inset:0;background:#000e;z-index:5;display:none;overflow-y:auto;padding:10px}
 .cmd .box{margin:auto;display:flex;flex-direction:column;align-items:center;gap:8px}
 .cmd h4{margin:6px 0 0;opacity:.7;font-weight:600}
@@ -49,7 +56,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 16</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 17</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button class="go" id="start">Start</button>
@@ -107,8 +114,7 @@ function show(){
    <div class="half m" data-d="-1">−</div><div class="half p" data-d="1">+</div>
    <div class="skull" id="sk${i}">${SKULL}</div><div class="life" id="life${i}"></div>
    <div class="topbar"><div class="tr"><button class="cbtn nm" id="nm${i}"></button><button class="cbtn" id="cb${i}">☰</button><button class="cbtn" id="ko${i}">☠&#xFE0E;</button></div><div class="tr">${COUNTERS.map(c=>`<button class="cbtn" id="ct${i}_${c.key}" style="display:none"></button>`).join('')}</div></div>
-   <div class="bottombar" id="cd${i}"></div>
-   <div class="cmd" id="cmd${i}"></div></div>`;
+   <div class="bottombar" id="cd${i}"></div></div>`;
   g.appendChild(t);
   t.querySelectorAll('.half').forEach(h=>hold(h,i,+h.dataset.d));
   t.querySelector('#cb'+i).onclick=()=>openCmd(i);
@@ -147,8 +153,12 @@ function hold(el,i,d){
  el.addEventListener('contextmenu',e=>e.preventDefault());
 }
 function openCmd(i){
- const box=$('#cmd'+i),p=S.players[i];
- box.classList.add('open');
+ const p=S.players[i];
+ const L=layout(S.n,i),rot=L.span?'0deg':L.r,side=rot==='90deg'||rot==='-90deg';
+ const ov=document.createElement('div');ov.className='fsmenu';
+ ov.innerHTML=`<div class="fsin" style="--r:${rot};--w:${side?'100vh':'100vw'};--h:${side?'100vw':'100vh'};background:linear-gradient(#000b,#000b),${COLORS[i]}"></div>`;
+ document.body.appendChild(ov);
+ const box=ov.firstChild;
  const row=(label,v,set,warn,step=1)=>{
   const r=document.createElement('div');r.className='cr';
   r.innerHTML=`<span>${label}</span><button>−</button><b style="${warn?'color:#f87171':''}">${v}</b><button>+</button>`;
@@ -158,6 +168,7 @@ function openCmd(i){
   return r;};
  const draw=()=>{
   box.innerHTML='<div class="box"></div>';const b=box.firstChild;
+  const ti=document.createElement('h2');ti.textContent=nm(i);ti.style.cssText='margin:0 0 8px;font-size:2rem';b.appendChild(ti);
   const h1=document.createElement('h4');h1.textContent='Counter';b.appendChild(h1);
   COUNTERS.forEach(c=>{const v=p[c.key]||0;
    b.appendChild(row(`${c.icon} ${c.label}`,v,x=>p[c.key]=x,c.max&&v>=c.max,c.step||1));});
@@ -165,7 +176,7 @@ function openCmd(i){
    const h2=document.createElement('h4');h2.textContent='⚔ Commander-Schaden von';b.appendChild(h2);
    S.players.forEach((q,j)=>{if(j===i)return;const v=p.cmd[j]||0;
     b.appendChild(row(`<span style="color:${COLORS[j]}">●</span> ${nm(j)}`,v,x=>{p.life-=x-v;p.cmd[j]=x;},v>=21));});}
-  const c=document.createElement('button');c.textContent='Fertig';c.onclick=()=>box.classList.remove('open');b.appendChild(c);
+  const c=document.createElement('button');c.textContent='Fertig';c.onclick=()=>ov.remove();b.appendChild(c);
  };
  draw();
 }
@@ -177,6 +188,9 @@ $('#close').onclick=()=>$('#panel').classList.remove('open');
 $('#soft').onclick=()=>{if(!confirm('Wirklich zurücksetzen (ohne Namen)'))return;$('#panel').classList.remove('open');newGame(false);};
 $('#reset').onclick=()=>{if(!confirm('Wirklich zurücksetzen (inkl. Namen)'))return;$('#panel').classList.remove('open');newGame(true);};
 $('#back').onclick=()=>{S.playing=false;save();$('#panel').classList.remove('open');show();};
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+document.addEventListener('dblclick',e=>e.preventDefault());
+let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<350&&!e.target.closest('button'))e.preventDefault();lt=n;},{passive:false});
 let wl=null;
 async function lock(){try{wl=await navigator.wakeLock.request('screen');}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')lock();});
