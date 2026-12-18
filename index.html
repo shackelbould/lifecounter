@@ -28,8 +28,8 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .skull svg{width:100%;height:100%;filter:drop-shadow(0 0 3px #fff8)}
 .tile.ko{filter:grayscale(1) brightness(.6)}
 .tile.ko .skull{display:block}
-.dl{position:absolute;top:50%;transform:translateY(-50%);font-size:1.6rem;font-weight:700;pointer-events:none;z-index:1;text-shadow:0 1px 6px #000a}
-.dlm{left:21%}.dlp{right:21%}
+.dl{position:absolute;top:50%;transform:translateY(-50%);font-size:1.35rem;font-weight:700;pointer-events:none;z-index:1;text-shadow:0 1px 6px #000a}
+.dlm{left:calc(8% + 2.6rem)}.dlp{right:calc(8% + 2.6rem)}
 .life{font-size:min(28cqmin,30vw);font-weight:700;pointer-events:none;text-shadow:0 2px 8px #0008}
 .topbar{position:absolute;top:4%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2}
 .tr{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
@@ -58,7 +58,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 18</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 19</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button class="go" id="start">Start</button>
