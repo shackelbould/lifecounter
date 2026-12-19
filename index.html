@@ -60,7 +60,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 28</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 29</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -385,6 +385,7 @@ function openCmd(i){
  ov.innerHTML=`<div class="fsin" style="--r:${rot};--w:${side?'100vh':'100vw'};--h:${side?'100vw':'100vh'};background:linear-gradient(#000b,#000b),${COLORS[i]}"></div>`;
  document.body.appendChild(ov);
  const box=ov.firstChild;
+ ov.addEventListener('click',e=>{if(e.target===ov||e.target===box)ov.remove();});
  const row=(label,v,set,warn,step=1)=>{
   const r=document.createElement('div');r.className='cr';
   r.innerHTML=`<span>${label}</span><button>−</button><b style="${warn?'color:#f87171':''}">${v}</b><button>+</button>`;
