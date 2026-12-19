@@ -38,8 +38,8 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .nm{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1rem!important}
 .cbtn.on{background:#dc2626}
 .cbtn{background:#0006;border-radius:20px;padding:6px 20px;font-size:1.3rem}
-.bottombar{position:absolute;bottom:4%;left:0;right:0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;z-index:2;pointer-events:none}
-.cd{display:flex;border-radius:10px;overflow:hidden;font-size:1rem;font-weight:700;box-shadow:0 0 0 1px #fff4}.cdc{min-width:3.4rem;height:2.7rem;padding:0 6px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;text-shadow:0 1px 4px #000,0 0 3px #000}.th{display:inline-block;width:2.6em;height:1.9em;border-radius:6px;vertical-align:middle;margin-right:4px}
+.bottombar{position:absolute;bottom:5%;left:0;right:0;display:grid;justify-content:center;gap:4px;z-index:2;pointer-events:none}
+.cd{display:flex;border-radius:10px;overflow:hidden;font-size:1rem;font-weight:700;box-shadow:0 0 0 1px #fff4}.cdc{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;font-size:1.15rem;text-shadow:0 1px 4px #000,0 0 3px #000}.cd.two .cdc{font-size:.95rem}.th{display:inline-block;width:2.6em;height:1.9em;border-radius:6px;vertical-align:middle;margin-right:4px}
 .fsmenu{position:fixed;inset:0;z-index:40;background:#000}
 .fsin{position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);transform:translate(-50%,-50%) rotate(var(--r));overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 20px 24px}
 .fsin .box{margin:0 auto;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:stretch;gap:12px}
@@ -83,7 +83,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 38</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 39</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -252,6 +252,23 @@ function bindDrag(el){
  };
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
 }
+function seatMap(i){
+ const n=S.n,L=layout(n,i),th=parseFloat(L.span?'0':L.r)*Math.PI/180,cs=Math.round(Math.cos(th)),sn=Math.round(Math.sin(th));
+ return S.players.map((_,k)=>{const Lk=layout(n,k),ux=n===2?0:(Lk.span?0:(Lk.col===1?-1:1)),uy=n===2?(k===0?-1:1):Lk.row;
+  return {x:ux*cs+uy*sn,y:-ux*sn+uy*cs};});
+}
+function renderCd(i){
+ const el=$('#cd'+i),p=S.players[i],vv=seatMap(i);
+ const idx=S.players.map((_,j)=>j).filter(j=>j!==i||(p.cmd[j]||0)||((p.cmd2||{})[j]||0));
+ const xs=[...new Set(idx.map(j=>vv[j].x))].sort((a,b)=>a-b),ys=[...new Set(idx.map(j=>vv[j].y))].sort((a,b)=>a-b);
+ const small=ys.length>=3||(xs.length>=3&&ys.length>=2);
+ const cw=small?'2.8rem':'3.6rem',ch=small?'2.2rem':'2.8rem';
+ el.style.gridTemplateColumns=`repeat(${xs.length||1},${cw})`;
+ el.innerHTML=idx.map(j=>{
+  const q=S.players[j],v=p.cmd[j]||0,v2=(p.cmd2||{})[j]||0,two=!!q.partner;
+  return `<span class="cd${two?' two':''}" style="grid-column:${xs.indexOf(vv[j].x)+1};grid-row:${ys.indexOf(vv[j].y)+1};width:${cw};height:${ch}"><span class="cdc" style="background:${artBg(j,0,v>=21)}">${v}</span>${two?`<span class="cdc" style="background:${artBg(j,1,v2>=21)}">${v2}</span>`:''}</span>`;
+ }).join('');
+}
 function upd(i){
  const p=S.players[i];
  if(S.monarch===i&&isKO(p)){S.monarch=null;save();placeToken();}
@@ -263,9 +280,7 @@ function upd(i){
  $('#ko'+i).classList.toggle('on',!!p.ko);
  $('#life'+i).textContent=p.life;
  COUNTERS.forEach(c=>{const b=$('#ct'+i+'_'+c.key),v=p[c.key]||0;b.style.display=v>0?'':'none';b.innerHTML=c.icon+' '+v;});
- $('#cd'+i).innerHTML=S.players.map((q,j)=>{const v=p.cmd[j]||0,v2=(p.cmd2||{})[j]||0;if(j===i&&!v&&!v2)return '';
-  const two=!!q.partner;
-  return `<span class="cd"><span class="cdc" style="background:${artBg(j,0,v>=21)}">${v}</span>${two?`<span class="cdc" style="background:${artBg(j,1,v2>=21)}">${v2}</span>`:''}</span>`;}).join('');
+ renderCd(i);
  
 }
 function hold(el,i,d){
