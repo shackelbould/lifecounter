@@ -30,7 +30,9 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .tile.ko .skull{display:block}
 .dl{position:absolute;top:50%;transform:translateY(-50%);font-size:1.35rem;font-weight:700;pointer-events:none;z-index:1;text-shadow:0 1px 6px #000a}
 .dlm{left:calc(8% + 2.6rem)}.dlp{right:calc(8% + 2.6rem)}
-.life{font-size:min(28cqmin,30vw);font-weight:700;pointer-events:none;text-shadow:0 2px 8px #0008}
+.art{position:absolute;inset:0;display:flex;pointer-events:none}.art div{flex:1;background-size:cover;background-position:center}.art:not(:empty)::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.4)}
+.artgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.artgrid img{width:100%;border-radius:10px;display:block}
+.life{position:relative;z-index:1;font-size:min(28cqmin,30vw);font-weight:700;pointer-events:none;text-shadow:0 2px 8px #0008}
 .topbar{position:absolute;top:4%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2}
 .tr{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .nm{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1rem!important}
@@ -59,7 +61,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 25</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 26</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -99,7 +101,7 @@ function chips(el,vals,key,cb){
 }
 function newGame(clear){
  const old=clear===true?[]:(S.players||[]);
- S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},name:(old[k]&&old[k].name)||'',rid:(old[k]&&old[k].rid)||'',partner:!!(old[k]&&old[k].partner),cmdrs:(old[k]&&old[k].cmdrs)||[],cmd2:{}}));
+ S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},name:(old[k]&&old[k].name)||'',rid:(old[k]&&old[k].rid)||'',partner:!!(old[k]&&old[k].partner),cmdrs:(old[k]&&old[k].cmdrs)||[],arts:(old[k]&&old[k].arts)||[],cmd2:{}}));
  S.playing=true;save();show();
 }
 function layout(n,i){
@@ -122,7 +124,7 @@ function show(){
   t.style.gridColumn=L.span?'1 / span 2':L.col;t.style.gridRow=L.row;
   const rot=L.span?'0deg':L.r;
   t.innerHTML=`<div class="in ${L.span||L.flat&&rot==='0deg'?'r0':''}" style="--r:${rot}">
-   <div class="half m" data-d="-1">−</div><div class="half p" data-d="1">+</div>
+   <div class="art" id="art${i}"></div><div class="half m" data-d="-1">−</div><div class="half p" data-d="1">+</div>
    <div class="skull" id="sk${i}">${SKULL}</div><div class="life" id="life${i}"></div><div class="dl dlm" id="dm${i}"></div><div class="dl dlp" id="dp${i}"></div>
    <div class="topbar"><div class="tr"><button class="cbtn nm" id="nm${i}"></button><button class="cbtn" id="cb${i}">☰</button><button class="cbtn" id="ko${i}">☠&#xFE0E;</button></div><div class="tr">${COUNTERS.map(c=>`<button class="cbtn" id="ct${i}_${c.key}" style="display:none"></button>`).join('')}</div></div>
    <div class="bottombar" id="cd${i}"></div></div>`;
@@ -156,6 +158,7 @@ function upd(i){
  const p=S.players[i];
  $('#life'+i).closest('.tile').classList.toggle('ko',isKO(p));
  $('#nm'+i).textContent=nm(i);
+ {const A=$('#art'+i),us=(p.arts||[]).filter(Boolean),k=us.join('|');if(A.dataset.k!==k){A.dataset.k=k;A.innerHTML='';us.forEach(u=>{const d=document.createElement('div');d.style.backgroundImage='url("'+u+'")';A.appendChild(d);});}}
  $('#ko'+i).classList.toggle('on',!!p.ko);
  $('#life'+i).textContent=p.life;
  COUNTERS.forEach(c=>{const b=$('#ct'+i+'_'+c.key),v=p[c.key]||0;b.style.display=v>0?'':'none';b.innerHTML=c.icon+' '+v;});
@@ -194,12 +197,27 @@ function mkBtn(b,text,fn,extra){
  const x=document.createElement('button');x.textContent=text;x.onclick=fn;if(extra)x.style.cssText=extra;b.appendChild(x);return x;
 }
 
-async function scry(q){
- const res=await fetch('https://api.scryfall.com/cards/search?q='+encodeURIComponent(q)+'&unique=cards&order=name');
+const cardArt=c=>((c.image_uris||(c.card_faces&&c.card_faces[0]&&c.card_faces[0].image_uris)||{}).art_crop)||'';
+async function scry(q,u){
+ const res=await fetch('https://api.scryfall.com/cards/search?q='+encodeURIComponent(q)+'&unique='+(u||'cards')+'&order='+(u==='art'?'released&dir=desc':'name'));
  if(res.status===404)return [];
  if(!res.ok)throw new Error('http');
  const j=await res.json();
- return j.data.slice(0,12).map(c=>c.name);
+ return j.data.map(c=>({name:c.name,art:cardArt(c)}));
+}
+function openArtPicker(name,cb){
+ const {ov,box}=fsOverlay(null);
+ box.innerHTML='<div class="box"></div>';const b=box.firstChild;
+ const t=document.createElement('h2');t.textContent='Artwork: '+name;t.style.cssText='margin:0 0 4px;font-size:1.6rem';b.appendChild(t);
+ const g=document.createElement('div');g.className='artgrid';g.textContent='Lade…';b.appendChild(g);
+ mkBtn(b,'Kein Hintergrund',()=>{ov.remove();cb('');});
+ mkBtn(b,'Unverändert lassen',()=>{ov.remove();cb(null);});
+ scry('!"'+name.replace(/"/g,'')+'" game:paper','art').then(list=>{
+  g.textContent='';
+  const arts=list.filter(c=>c.art).slice(0,18);
+  if(!arts.length){g.textContent='Keine Artworks gefunden.';return;}
+  arts.forEach(c=>{const im=document.createElement('img');im.src=c.art;im.onclick=()=>{ov.remove();cb(c.art);};g.appendChild(im);});
+ }).catch(()=>{g.textContent='Laden nicht möglich (Internet nötig).';});
 }
 function openDecks(r,assignFn,onClose,title){
  const saved=!!r;
@@ -222,7 +240,9 @@ function openDecks(r,assignFn,onClose,title){
     if(assignFn)s1.onclick=()=>{assignFn(r,d);ov.remove();};else s1.disabled=true;
     const x=document.createElement('button');x.textContent='✕';
     x.onclick=()=>{if(!confirm(d.c.join(' + ')+' löschen?'))return;r.decks=r.decks.filter(y=>y!==d);saveRoster();drawList();};
-    row.append(s1,x);b.appendChild(row);
+    const im=document.createElement('button');im.textContent='🖼';
+    im.onclick=()=>{d.a=(d.a||[]).slice();let k=0;const next=()=>{if(k>=d.c.length){saveRoster();drawList();return;}const idx=k++;openArtPicker(d.c[idx],u=>{if(u!==null)d.a[idx]=u;next();});};next();};
+    row.append(s1,im,x);b.appendChild(row);
    });
    mkBtn(b,'＋ Commander hinzufügen & speichern',()=>drawSearch(true));
   }
@@ -233,21 +253,27 @@ function openDecks(r,assignFn,onClose,title){
   let sel=[],partnerMode=false,token=0,timer=null;
   box.innerHTML='<div class="box"></div>';const b=box.firstChild;
   head(b,persist?'Commander hinzufügen':'Commander für diese Runde','Nur echte Karten aus der Scryfall-Datenbank');
-  const selDiv=document.createElement('div');selDiv.style.fontWeight='600';b.appendChild(selDiv);
+  const selDiv=document.createElement('div');selDiv.style.cssText='display:flex;flex-direction:column;gap:8px;font-weight:600';b.appendChild(selDiv);
   const inp=document.createElement('input');inp.type='text';inp.placeholder='Kartenname…';inp.autocapitalize='off';inp.autocomplete='off';inp.spellcheck=false;b.appendChild(inp);
   const res=document.createElement('div');res.style.cssText='display:flex;flex-direction:column;gap:8px';b.appendChild(res);
   const act=document.createElement('div');act.style.cssText='display:flex;flex-direction:column;gap:8px';b.appendChild(act);
   const renderAct=()=>{
-   selDiv.textContent=sel.length?'Gewählt: '+sel.join(' + '):'';
+   selDiv.innerHTML='';
+   sel.forEach(s=>{const rw=document.createElement('div');rw.style.cssText='display:flex;align-items:center;gap:8px';
+    if(s.art){const im=document.createElement('img');im.src=s.art;im.style.cssText='width:64px;border-radius:6px';rw.appendChild(im);}
+    const t=document.createElement('span');t.style.flex='1';t.textContent=s.name;
+    const bt=document.createElement('button');bt.textContent='🖼';bt.onclick=()=>openArtPicker(s.name,u=>{if(u!==null)s.art=u;renderAct();});
+    rw.append(t,bt);selDiv.appendChild(rw);});
    inp.style.display=sel.length>=2?'none':'';
    inp.placeholder=partnerMode?'Partner suchen…':'Kartenname…';
    act.innerHTML='';
    if(sel.length)mkBtn(act,persist?(assignFn?'Speichern & zuweisen':'Speichern'):'Für diese Runde übernehmen',()=>{
     let d;
     if(persist){
-     const key=sel.join('|');d=r.decks.find(y=>y.c.join('|')===key);
-     if(!d){d={c:sel.slice()};r.decks.push(d);saveRoster();}
-    }else d={c:sel.slice()};
+     const key=sel.map(s=>s.name).join('|');d=r.decks.find(y=>y.c.join('|')===key);
+     if(!d){d={c:sel.map(s=>s.name),a:sel.map(s=>s.art)};r.decks.push(d);}else d.a=sel.map(s=>s.art);
+     saveRoster();
+    }else d={c:sel.map(s=>s.name),a:sel.map(s=>s.art)};
     if(assignFn){assignFn(r,d);ov.remove();}else drawList();},'background:#15803d');
    if(sel.length===1&&!partnerMode)mkBtn(act,'＋ Partner suchen',()=>{partnerMode=true;inp.value='';res.innerHTML='';renderAct();inp.focus();});
    if(sel.length)mkBtn(act,'Auswahl löschen',()=>{sel=[];partnerMode=false;inp.value='';res.innerHTML='';renderAct();});
@@ -259,11 +285,11 @@ function openDecks(r,assignFn,onClose,title){
    const my=++token;res.textContent='Suche…';
    try{
     const q=(partnerMode?t+' (is:partner OR t:background)':t+' is:commander')+' game:paper';
-    const names=await scry(q);
+    const names=(await scry(q)).slice(0,12);
     if(my!==token)return;
     res.innerHTML='';
     if(!names.length){res.textContent='Keine Treffer.';return;}
-    names.forEach(n=>mkBtn(res,n,()=>{if(sel.includes(n))return;sel.push(n);inp.value='';res.innerHTML='';renderAct();}));
+    names.forEach(n=>mkBtn(res,n.name,()=>{if(sel.some(s=>s.name===n.name))return;sel.push(n);inp.value='';res.innerHTML='';renderAct();}));
    }catch(e){if(my===token)res.textContent='Suche nicht möglich (Internet nötig).';}
   };
   inp.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(doSearch,400);});
@@ -275,7 +301,7 @@ function chooseCommander(i,cb){
  const p=S.players[i];
  const r=(p.rid&&ROSTER.find(x=>x.id===p.rid))||null;
  openDecks(r,(rr,deck)=>{
-  p.cmdrs=deck?deck.c.slice():[];p.partner=p.cmdrs.length===2;save();
+  p.cmdrs=deck?deck.c.slice():[];p.arts=deck?(deck.a||[]).slice():[];p.partner=p.cmdrs.length===2;save();
   S.players.forEach((_,k)=>{if($('#nm'+k))upd(k);});
   if(cb)cb();
  },null,nm(i));
@@ -283,7 +309,7 @@ function chooseCommander(i,cb){
 function openPicker(i){
  const p=S.players[i];
  const {ov,box}=fsOverlay(i);
- const clr=()=>{p.cmdrs=[];p.partner=false;};
+ const clr=()=>{p.cmdrs=[];p.arts=[];p.partner=false;};
  const assign=r=>{if(p.rid!==r.id)clr();p.rid=r.id;p.name=r.name;save();refreshNames();ov.remove();};
  const head=(b,txt)=>{const t=document.createElement('h2');t.textContent=txt;t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);};
  const drawList=()=>{
