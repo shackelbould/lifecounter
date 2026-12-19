@@ -61,7 +61,9 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 @keyframes wn{50%{background:rgba(255,255,255,.65)}}
 .st{position:absolute;right:3%;bottom:3%;z-index:4;font-size:1.8rem;color:#fff;filter:drop-shadow(0 1px 3px #000);pointer-events:none;align-items:center}.st.pop{animation:pp .6s ease-out}
 @keyframes pp{0%{transform:scale(2.4);opacity:0}60%{transform:scale(1)}}
-.diceres{display:flex;align-items:center;justify-content:center;min-height:8rem;border-radius:16px;background:#111;border:1px solid #fff3;font-weight:700;font-size:4.5rem}.diceres.pop{animation:pp2 .35s ease-out}@keyframes pp2{0%{transform:scale(1.2)}100%{transform:scale(1)}}
+.diceres{display:flex;align-items:center;justify-content:center;min-height:12rem;perspective:700px;border-radius:16px;background:#111;border:1px solid #fff3;font-weight:700}
+.dface{position:relative;width:9rem;height:9rem;display:flex;align-items:center;justify-content:center}.dface.plain{width:auto;height:auto}
+.dface svg{position:absolute;inset:0;width:100%;height:100%;stroke-width:1;color:#fff}.dface .dval{position:relative}
 .dicegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.dtile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:14px;background:#111;border:1px solid #fff3;font-size:.9rem}.dtile svg{width:2rem;height:2rem}
 .fsin h4{margin:10px 0 0;opacity:.7;font-weight:600}
 .fsin>.box>button{padding:14px}
@@ -90,7 +92,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 45</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 46</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -136,7 +138,7 @@ function chips(el,vals,key,cb){
 }
 function newGame(clear){
  const old=clear===true?[]:(S.players||[]);
- S.monarch=null;S.mpos=null;S.dn=0;S.starter=null;
+ S.monarch=null;S.mpos=null;S.dn=0;S.starter=null;S.rolls=[];
  S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},name:(old[k]&&old[k].name)||'',rid:(old[k]&&old[k].rid)||'',partner:!!(old[k]&&old[k].partner),cmdrs:(old[k]&&old[k].cmdrs)||[],arts:(old[k]&&old[k].arts)||[],cmd2:{}}));
  S.playing=true;save();show();rollStarter();
 }
@@ -480,38 +482,74 @@ const DSHAPE={
 };
 const dsvg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${DSHAPE[k]}</svg>`;
 const rnd=m=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%m;};
+function openRolls(){
+ const {ov,box}=fsOverlay(null);
+ const draw=()=>{
+  box.innerHTML='<div class="box"></div>';const b=box.firstChild;
+  const t=document.createElement('h2');t.textContent='Würfe dieser Runde';t.style.cssText='margin:0;font-size:2rem';b.appendChild(t);
+  const L=S.rolls||[];
+  if(!L.length){const d=document.createElement('div');d.textContent='Noch keine Würfe.';d.style.opacity='.7';b.appendChild(d);}
+  L.forEach((r,k)=>{
+   const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:#111;border:1px solid #fff2';
+   const tm=new Date(r.t),hhmm=tm.getHours().toString().padStart(2,'0')+':'+tm.getMinutes().toString().padStart(2,'0');
+   row.innerHTML=`<span style="opacity:.5;width:2rem">${L.length-k}.</span><span style="flex:1">${r.l}</span><b style="font-size:1.4rem">${r.v}</b><span style="opacity:.5;font-size:.8rem">${hhmm}</span>`;
+   b.appendChild(row);
+  });
+  if(L.length)mkBtn(b,'Liste leeren',()=>{if(!confirm('Alle Würfe dieser Runde löschen?'))return;S.rolls=[];save();draw();});
+  mkBtn(b,'Zurück',()=>ov.remove());
+ };
+ draw();
+}
 function openDice(){
  const {ov,box}=fsOverlay(null);
  box.innerHTML='<div class="box"></div>';const b=box.firstChild;
  const t=document.createElement('h2');t.textContent='Würfel';t.style.cssText='margin:0;font-size:2rem';b.appendChild(t);
- const res=document.createElement('div');res.className='diceres';res.textContent='–';b.appendChild(res);
- const hist=document.createElement('div');hist.style.cssText='opacity:.7;font-size:.9rem;min-height:1.2em;text-align:center';b.appendChild(hist);
- const H=[];let busy=false;
- const roll=(label,sides,coin)=>{
+ const res=document.createElement('div');res.className='diceres';
+ const face=document.createElement('div');face.className='dface';face.innerHTML='<span class="dval">–</span>';res.appendChild(face);b.appendChild(res);
+ let busy=false,rb;
+ const roll=(label,sides,coin,std)=>{
   if(busy)return;busy=true;
   const final=coin?(rnd(2)?'Kopf':'Zahl'):String(1+rnd(sides));
-  res.style.fontSize=coin?'3rem':(String(sides).length>3?'3rem':'4.5rem');
-  let n=0;const total=14;
+  face.innerHTML=(std?dsvg(coin?'coin':sides):'')+'<span class="dval"></span>';
+  const val=face.querySelector('.dval');
+  face.className='dface'+(std?'':' plain');
+  val.style.fontSize=std?(coin?'1.9rem':'3rem'):(String(sides).length>3?'3rem':'4.5rem');
+  const delays=[];for(let n=1;n<=12;n++)delays.push(40+n*n*1.9);
+  const D=delays.reduce((a,c)=>a+c,0);
+  if(std){
+   face.animate(coin
+    ?[{transform:'translateY(0) rotateX(0deg)'},{transform:'translateY(-70px) rotateX(900deg)',offset:.5},{transform:'translateY(0) rotateX(1800deg)'}]
+    :[{transform:'translateY(0) rotate(0deg) scale(1)'},{transform:'translateY(-45px) rotate(360deg) scale(1.15)',offset:.45},{transform:'translateY(0) rotate(720deg) scale(1)'}],
+    {duration:D,easing:'ease-in-out'});
+  }
+  let n=0;
   const tick=()=>{
-   n++;
-   if(n<total){res.textContent=coin?(n%2?'Kopf':'Zahl'):String(1+Math.floor(Math.random()*sides));setTimeout(tick,45+n*n*2.4);}
-   else{res.textContent=final;res.classList.remove('pop');void res.offsetWidth;res.classList.add('pop');
-    H.unshift(label+': '+final);H.length=Math.min(H.length,6);hist.textContent=H.join('  ·  ');busy=false;}
+   if(n<delays.length){
+    val.textContent=coin?(n%2?'Zahl':'Kopf'):String(1+Math.floor(Math.random()*sides));
+    setTimeout(tick,delays[n++]);
+   }else{
+    val.textContent=final;
+    face.animate([{transform:'scale(1.18)'},{transform:'scale(1)'}],{duration:260,easing:'ease-out'});
+    S.rolls=S.rolls||[];S.rolls.unshift({l:label,v:final,t:Date.now()});S.rolls.length=Math.min(S.rolls.length,300);save();
+    if(rb)rb.textContent='Würfe dieser Runde ('+S.rolls.length+')';
+    busy=false;
+   }
   };
   tick();
  };
  const grid=document.createElement('div');grid.className='dicegrid';b.appendChild(grid);
  const tile=(k,label,fn)=>{const d=document.createElement('div');d.className='dtile';d.innerHTML=dsvg(k)+`<span>${label}</span>`;d.onclick=fn;grid.appendChild(d);return d;};
- tile('coin','Münze',()=>roll('Münze',2,true));
- [4,6,8,10,12,20].forEach(s=>tile(s,'W'+s,()=>roll('W'+s,s,false)));
+ tile('coin','Münze',()=>roll('Münze',2,true,true));
+ [4,6,8,10,12,20].forEach(s=>tile(s,'W'+s,()=>roll('W'+s,s,false,true)));
  let cs=parseInt(localStorage.getItem('dice-custom'),10);if(!(cs>=2))cs=100;
- const ct=tile('c','W'+cs,()=>{const v=getS();roll('W'+v,v,false);});
+ const ct=tile('c','W'+cs,()=>{const v=getS();roll('W'+v,v,false,false);});
  const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px';
  const lab=document.createElement('span');lab.textContent='Eigener Würfel, Seiten:';lab.style.flex='1';
  const inp=document.createElement('input');inp.type='number';inp.value=cs;inp.min=2;inp.max=1000;inp.style.width='6.5rem';
  row.append(lab,inp);b.appendChild(row);
  const getS=()=>{let v=parseInt(inp.value,10);if(isNaN(v)||v<2)v=2;if(v>1000)v=1000;return v;};
  inp.addEventListener('input',()=>{const v=getS();ct.querySelector('span').textContent='W'+v;localStorage.setItem('dice-custom',v);});
+ rb=mkBtn(b,'Würfe dieser Runde ('+(S.rolls||[]).length+')',()=>{ov.remove();openRolls();});
  mkBtn(b,'Schließen',()=>ov.remove());
 }
 function setLife(i,cb){
