@@ -47,6 +47,9 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .fsin .cr button{padding:10px 22px;font-size:1.3rem}
 .fsin input{font-size:17px;padding:14px;border-radius:12px;border:0;background:#222;color:#fff;width:100%;-webkit-user-select:text;user-select:text}
 .ctgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}.ctile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:14px;background:#111;border:1px solid #fff3;color:#fff}.ctile .ci svg{width:2.2rem;height:2.2rem}.ctile .cl{font-size:.95rem;opacity:.85}.cv{display:flex;align-items:center;gap:10px;font-size:1.5rem;min-height:2rem}.cm{padding:2px 12px;font-size:1.2rem;border-radius:10px;background:#333}
+.tile.mon::after{content:'';position:absolute;inset:0;border-radius:14px;box-shadow:inset 0 0 0 3px #facc15,inset 0 0 16px #facc15aa;pointer-events:none;z-index:5;animation:mp 3s ease-in-out infinite}
+@keyframes mp{50%{box-shadow:inset 0 0 0 3px #facc15,inset 0 0 28px #facc15}}
+.cbtn.gold{color:#facc15}.ctile.on{border-color:#facc15;color:#facc15}
 .fsin h4{margin:10px 0 0;opacity:.7;font-weight:600}
 .fsin>.box>button{padding:14px}
 .cmd{position:absolute;inset:0;background:#000e;z-index:5;display:none;overflow-y:auto;padding:10px}
@@ -61,7 +64,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 31</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 32</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -82,6 +85,7 @@ const COIN='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" st
 const BOLT='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.2em"><path d="M13.5 2L5 13.5h6L10 22l9-12h-6z"/></svg>';
 const STAR='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.2em"><path d="M12 2.5l2.9 6.4 7 .8-5.2 4.7 1.5 6.9L12 17.8 5.8 21.3l1.5-6.9L2.1 9.7l7-.8z"/></svg>';
 const RAD='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.2em"><circle cx="12" cy="12" r="10.5"/><path d="M10.25 8.97L7.75 4.64A8.5 8.5 0 0 1 16.25 4.64L13.75 8.97A3.5 3.5 0 0 0 10.25 8.97Z"/><path d="M15.50 12.00L20.50 12.00A8.5 8.5 0 0 1 16.25 19.36L13.75 15.03A3.5 3.5 0 0 0 15.50 12.00Z"/><path d="M10.25 15.03L7.75 19.36A8.5 8.5 0 0 1 3.50 12.00L8.50 12.00A3.5 3.5 0 0 0 10.25 15.03Z"/></svg>';
+const CROWN='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.2em"><path d="M3.5 18.5h17M4.5 18.5L3 7.5l5.5 4.5L12 5l3.5 7L21 7.5l-1.5 11"/></svg>';
 const COUNTERS=[{key:'poison',label:'Gift',icon:PHI,max:10},{key:'tax',label:'C. Tax',icon:COIN},{key:'energy',label:'Energie',icon:BOLT},{key:'exp',label:'Exp',icon:STAR},{key:'rad',label:'Rad',icon:RAD}];
 const COLORS=['#b91c1c','#1d4ed8','#15803d','#a16207','#7e22ce','#0e7490'];
 const KEY='lifecounter-state-v1';
@@ -105,6 +109,7 @@ function chips(el,vals,key,cb){
 }
 function newGame(clear){
  const old=clear===true?[]:(S.players||[]);
+ S.monarch=null;
  S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},name:(old[k]&&old[k].name)||'',rid:(old[k]&&old[k].rid)||'',partner:!!(old[k]&&old[k].partner),cmdrs:(old[k]&&old[k].cmdrs)||[],arts:(old[k]&&old[k].arts)||[],cmd2:{}}));
  S.playing=true;save();show();
 }
@@ -130,13 +135,14 @@ function show(){
   t.innerHTML=`<div class="in ${L.span||L.flat&&rot==='0deg'?'r0':''}" style="--r:${rot}">
    <div class="art" id="art${i}"></div><div class="half m" data-d="-1">−</div><div class="half p" data-d="1">+</div>
    <div class="skull" id="sk${i}">${SKULL}</div><div class="life" id="life${i}"></div><div class="dl dlm" id="dm${i}"></div><div class="dl dlp" id="dp${i}"></div>
-   <div class="topbar"><div class="tr"><button class="cbtn nm" id="nm${i}"></button><button class="cbtn" id="cb${i}">☰</button><button class="cbtn" id="ko${i}">☠&#xFE0E;</button></div><div class="tr">${COUNTERS.map(c=>`<button class="cbtn" id="ct${i}_${c.key}" style="display:none"></button>`).join('')}</div></div>
+   <div class="topbar"><div class="tr"><button class="cbtn nm" id="nm${i}"></button><button class="cbtn gold" id="mc${i}" style="display:none">${CROWN}</button><button class="cbtn" id="cb${i}">☰</button><button class="cbtn" id="ko${i}">☠&#xFE0E;</button></div><div class="tr">${COUNTERS.map(c=>`<button class="cbtn" id="ct${i}_${c.key}" style="display:none"></button>`).join('')}</div></div>
    <div class="bottombar" id="cd${i}"></div></div>`;
   g.appendChild(t);
   t.querySelectorAll('.half').forEach(h=>hold(h,i,+h.dataset.d));
   t.querySelector('#cb'+i).onclick=()=>openCmd(i);
   t.querySelector('#ko'+i).onclick=()=>{p.ko=!p.ko;save();upd(i);};
   t.querySelector('#nm'+i).onclick=()=>openPicker(i);
+  t.querySelector('#mc'+i).onclick=()=>setMonarch(null);
   COUNTERS.forEach(c=>{t.querySelector('#ct'+i+'_'+c.key).onclick=()=>{p[c.key]=(p[c.key]||0)+1;upd(i);save();};});
   upd(i);
  });
@@ -164,10 +170,26 @@ function artBg(j,k,hot){
  return a?`linear-gradient(${g},${g}),url('${a}') center/cover`:(hot?'#dc2626':COLORS[j]);
 }
 const thumb=(j,k)=>`<span class="th" style="background:${artBg(j,k,false)}"></span>`;
+function setMonarch(n){
+ const o=S.monarch==null?null:S.monarch;if(o===n)return;
+ const tl=k=>k==null?null:$('#life'+k).closest('.tile').getBoundingClientRect();
+ const a=tl(o),b=tl(n);S.monarch=n;save();S.players.forEach((_,k)=>upd(k));
+ if(n==null)return;
+ const el=document.createElement('div');el.innerHTML=CROWN;
+ el.style.cssText='position:fixed;left:0;top:0;z-index:100;pointer-events:none;color:#facc15;font-size:3.5rem;line-height:1;filter:drop-shadow(0 0 8px #facc15)';
+ document.body.appendChild(el);
+ const w=el.offsetWidth/2,hh=el.offsetHeight/2,c=r=>`translate(${r.left+r.width/2-w}px,${r.top+r.height/2-hh}px)`;
+ const T=c(b),F=a?c(a):T;
+ const kf=a?[{transform:F+' scale(1.3)',opacity:1},{transform:T+' scale(1.3)',opacity:1,offset:.75},{transform:T+' scale(.6)',opacity:0}]
+  :[{transform:T+' scale(2.4)',opacity:0},{transform:T+' scale(1.3)',opacity:1,offset:.4},{transform:T+' scale(.6)',opacity:0}];
+ el.animate(kf,{duration:900,easing:'ease-in-out'}).onfinish=()=>el.remove();
+}
 function upd(i){
  const p=S.players[i];
  $('#life'+i).closest('.tile').classList.toggle('ko',isKO(p));
  $('#nm'+i).textContent=nm(i);
+ $('#life'+i).closest('.tile').classList.toggle('mon',S.monarch===i);
+ $('#mc'+i).style.display=S.monarch===i?'':'none';
  {const A=$('#art'+i),us=(p.arts||[]).filter(Boolean),k=us.join('|');if(A.dataset.k!==k){A.dataset.k=k;A.innerHTML='';us.forEach(u=>{const d=document.createElement('div');d.style.backgroundImage='url("'+u+'")';A.appendChild(d);});}}
  $('#ko'+i).classList.toggle('on',!!p.ko);
  $('#life'+i).textContent=p.life;
@@ -411,6 +433,10 @@ function openCmd(i){
    const m=t.querySelector('.cm');
    if(m)m.onclick=e=>{e.stopPropagation();p[c.key]=Math.max(0,v-st);save();upd(i);draw();};
    grid.appendChild(t);});
+  const mt=document.createElement('div');mt.className='ctile'+(S.monarch===i?' on':'');
+  mt.innerHTML=`<div class="ci">${CROWN}</div><div class="cl">Monarch</div>`+(S.monarch===i?'<div class="cv"><b style="font-size:1.1rem">aktiv</b></div>':'');
+  mt.onclick=()=>{setMonarch(S.monarch===i?null:i);draw();};
+  grid.appendChild(mt);
   b.appendChild(grid);
   if(S.n>1){
    const cb2=document.createElement('button');
