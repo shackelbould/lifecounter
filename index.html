@@ -83,7 +83,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 41</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 42</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -427,6 +427,24 @@ function openDecks(r,assignFn,onClose,title){
  };
  drawList();
 }
+function setLife(i,cb){
+ const p=S.players[i],{ov,box}=fsOverlay(null);
+ box.innerHTML='<div class="box"></div>';const b=box.firstChild;
+ const t=document.createElement('h2');t.textContent='Leben setzen';t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);
+ const s=document.createElement('div');s.textContent=nm(i)+' · aktuell '+p.life;s.style.opacity='.7';b.appendChild(s);
+ const inp=document.createElement('input');inp.type='number';inp.value=p.life;inp.step='1';b.appendChild(inp);
+ const go=()=>{
+  const v=parseInt(inp.value,10);
+  if(isNaN(v)||Math.abs(v)>9999)return;
+  const d=v-p.life;
+  if(d){p.life=v;bump(i,d);}
+  save();upd(i);ov.remove();if(cb)cb();
+ };
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter')go();});
+ mkBtn(b,'Setzen',go,'background:#15803d');
+ mkBtn(b,'Abbrechen',()=>ov.remove());
+ setTimeout(()=>{inp.focus();inp.select();},50);
+}
 function chooseCommander(i,cb){
  const p=S.players[i];
  const r=(p.rid&&ROSTER.find(x=>x.id===p.rid))||null;
@@ -519,6 +537,7 @@ function openCmd(i){
   box.innerHTML='<div class="box"></div>';const b=box.firstChild;
   const ti=document.createElement('h2');ti.textContent=nm(i);ti.style.cssText='margin:0 0 8px;font-size:2rem';b.appendChild(ti);
   if(p.cmdrs&&p.cmdrs.length){const cl=document.createElement('div');cl.textContent=p.cmdrs.join(' + ');cl.style.opacity='.7';b.appendChild(cl);}
+  mkBtn(b,'Leben setzen (aktuell '+p.life+')',()=>setLife(i,draw));
   const h1=document.createElement('h4');h1.textContent='Counter';b.appendChild(h1);
   const grid=document.createElement('div');grid.className='ctgrid';
   COUNTERS.forEach(c=>{const v=p[c.key]||0,st=c.step||1;
