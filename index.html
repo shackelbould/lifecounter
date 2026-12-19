@@ -61,6 +61,8 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 @keyframes wn{50%{background:rgba(255,255,255,.65)}}
 .st{position:absolute;right:3%;bottom:3%;z-index:4;font-size:1.8rem;color:#fff;filter:drop-shadow(0 1px 3px #000);pointer-events:none;align-items:center}.st.pop{animation:pp .6s ease-out}
 @keyframes pp{0%{transform:scale(2.4);opacity:0}60%{transform:scale(1)}}
+.diceres{display:flex;align-items:center;justify-content:center;min-height:8rem;border-radius:16px;background:#111;border:1px solid #fff3;font-weight:700;font-size:4.5rem}.diceres.pop{animation:pp2 .35s ease-out}@keyframes pp2{0%{transform:scale(1.2)}100%{transform:scale(1)}}
+.dicegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.dtile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:14px;background:#111;border:1px solid #fff3;font-size:.9rem}.dtile svg{width:2rem;height:2rem}
 .fsin h4{margin:10px 0 0;opacity:.7;font-weight:600}
 .fsin>.box>button{padding:14px}
 .cmd{position:absolute;inset:0;background:#000e;z-index:5;display:none;overflow-y:auto;padding:10px}
@@ -88,13 +90,13 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 44</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 45</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
  <button class="go" id="start">Start</button>
 </div>
-<div id="game"><div id="grid"></div><div id="dn"><div class="dnd"></div><div class="dnn"></div></div><div id="hub"><button id="menu" class="hb">☰</button><span id="mslot" class="hb"></span><button id="dnb" class="hb"></button></div></div>
+<div id="game"><div id="grid"></div><div id="dn"><div class="dnd"></div><div class="dnn"></div></div><div id="hub"><button id="menu" class="hb">☰</button><span id="mslot" class="hb"></span><button id="dnb" class="hb"></button><button id="dicebtn" class="hb"></button></div></div>
 <div id="panel">
  <button id="soft">Reset</button>
  <button id="reset">Full Reset</button>
@@ -465,6 +467,53 @@ function openDecks(r,assignFn,onClose,title){
  };
  drawList();
 }
+const DIEICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>';
+const DSHAPE={
+ coin:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/>',
+ 4:'<polygon points="12,3 21,20 3,20"/>',
+ 6:'<rect x="4" y="4" width="16" height="16" rx="3"/>',
+ 8:'<polygon points="12,2 21,12 12,22 3,12"/>',
+ 10:'<polygon points="12,2 21,10 12,22 3,10"/>',
+ 12:'<polygon points="12,2.5 21,9.5 17.5,20.5 6.5,20.5 3,9.5"/>',
+ 20:'<polygon points="12,2 20.5,7 20.5,17 12,22 3.5,17 3.5,7"/>',
+ c:'<polygon points="12,2 20.5,7 20.5,17 12,22 3.5,17 3.5,7"/><path d="M12 8v8M8 12h8"/>'
+};
+const dsvg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${DSHAPE[k]}</svg>`;
+const rnd=m=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%m;};
+function openDice(){
+ const {ov,box}=fsOverlay(null);
+ box.innerHTML='<div class="box"></div>';const b=box.firstChild;
+ const t=document.createElement('h2');t.textContent='Würfel';t.style.cssText='margin:0;font-size:2rem';b.appendChild(t);
+ const res=document.createElement('div');res.className='diceres';res.textContent='–';b.appendChild(res);
+ const hist=document.createElement('div');hist.style.cssText='opacity:.7;font-size:.9rem;min-height:1.2em;text-align:center';b.appendChild(hist);
+ const H=[];let busy=false;
+ const roll=(label,sides,coin)=>{
+  if(busy)return;busy=true;
+  const final=coin?(rnd(2)?'Kopf':'Zahl'):String(1+rnd(sides));
+  res.style.fontSize=coin?'3rem':(String(sides).length>3?'3rem':'4.5rem');
+  let n=0;const total=14;
+  const tick=()=>{
+   n++;
+   if(n<total){res.textContent=coin?(n%2?'Kopf':'Zahl'):String(1+Math.floor(Math.random()*sides));setTimeout(tick,45+n*n*2.4);}
+   else{res.textContent=final;res.classList.remove('pop');void res.offsetWidth;res.classList.add('pop');
+    H.unshift(label+': '+final);H.length=Math.min(H.length,6);hist.textContent=H.join('  ·  ');busy=false;}
+  };
+  tick();
+ };
+ const grid=document.createElement('div');grid.className='dicegrid';b.appendChild(grid);
+ const tile=(k,label,fn)=>{const d=document.createElement('div');d.className='dtile';d.innerHTML=dsvg(k)+`<span>${label}</span>`;d.onclick=fn;grid.appendChild(d);return d;};
+ tile('coin','Münze',()=>roll('Münze',2,true));
+ [4,6,8,10,12,20].forEach(s=>tile(s,'W'+s,()=>roll('W'+s,s,false)));
+ let cs=parseInt(localStorage.getItem('dice-custom'),10);if(!(cs>=2))cs=100;
+ const ct=tile('c','W'+cs,()=>{const v=getS();roll('W'+v,v,false);});
+ const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px';
+ const lab=document.createElement('span');lab.textContent='Eigener Würfel, Seiten:';lab.style.flex='1';
+ const inp=document.createElement('input');inp.type='number';inp.value=cs;inp.min=2;inp.max=1000;inp.style.width='6.5rem';
+ row.append(lab,inp);b.appendChild(row);
+ const getS=()=>{let v=parseInt(inp.value,10);if(isNaN(v)||v<2)v=2;if(v>1000)v=1000;return v;};
+ inp.addEventListener('input',()=>{const v=getS();ct.querySelector('span').textContent='W'+v;localStorage.setItem('dice-custom',v);});
+ mkBtn(b,'Schließen',()=>ov.remove());
+}
 function setLife(i,cb){
  const p=S.players[i],{ov,box}=fsOverlay(null);
  box.innerHTML='<div class="box"></div>';const b=box.firstChild;
@@ -632,6 +681,7 @@ chips($('#selL'),[20,25,30,40],'start');
 $('#roster').onclick=openRoster;
 $('#start').onclick=()=>newGame(false);
 $('#menu').onclick=()=>$('#panel').classList.add('open');
+$('#dicebtn').innerHTML=DIEICON;$('#dicebtn').onclick=openDice;
 {const b=$('#dnb');let tm,lp=false;
  b.addEventListener('pointerdown',()=>{lp=false;tm=setTimeout(()=>{lp=true;S.dn=0;save();applyDN(false);},600);});
  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(tm)));
