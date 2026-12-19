@@ -61,18 +61,28 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .cr{display:flex;align-items:center;gap:10px;font-size:1.1rem}
 .cr b{min-width:2ch;text-align:center;font-size:1.4rem}
 .cr button{padding:6px 14px}
-#menu{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 4px);z-index:20;width:40px;height:40px;opacity:.6;border-radius:50%;background:#000c;border:2px solid #fff6;padding:0;font-size:1.3rem}
+#hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--hs,1));z-index:25;display:flex;gap:6px;padding:5px;border-radius:30px;background:#000c;border:1px solid #fff4;align-items:center}
+#hub .hb{width:2.4rem;height:2.4rem;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;font-size:1.2rem;background:#222;border:1px solid #fff3;color:#fff;box-sizing:border-box}
+#hub .hb svg{width:1.4rem;height:1.4rem}
+#mslot{background:transparent!important;border:1px dashed #facc1599!important}
+#dn{position:absolute;inset:0;pointer-events:none;z-index:10;overflow:hidden}
+.dnd,.dnn{position:absolute;inset:0;opacity:0;transition:opacity 1.2s}
+.dnd{background:radial-gradient(circle at 50% 50%,rgba(255,214,102,.22),rgba(255,160,40,.08) 60%,transparent 85%)}
+.dnn{background:rgba(8,16,60,.38)}
+#dn.day .dnd,#dn.night .dnn{opacity:1}
+.star{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;animation:tw 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.15}}
 #panel{position:fixed;inset:0;background:#000d;z-index:30;display:none;flex-direction:column;gap:14px;align-items:center;justify-content:center}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 35</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 36</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
  <button class="go" id="start">Start</button>
 </div>
-<div id="game"><div id="grid"></div><button id="menu">☰</button></div>
+<div id="game"><div id="grid"></div><div id="dn"><div class="dnd"></div><div class="dnn"></div></div><div id="hub"><button id="menu" class="hb">☰</button><span id="mslot" class="hb"></span><button id="dnb" class="hb"></button></div></div>
 <div id="panel">
  <button id="soft">Reset</button>
  <button id="reset">Full Reset</button>
@@ -111,7 +121,7 @@ function chips(el,vals,key,cb){
 }
 function newGame(clear){
  const old=clear===true?[]:(S.players||[]);
- S.monarch=null;S.mpos=null;
+ S.monarch=null;S.mpos=null;S.dn=0;
  S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},name:(old[k]&&old[k].name)||'',rid:(old[k]&&old[k].rid)||'',partner:!!(old[k]&&old[k].partner),cmdrs:(old[k]&&old[k].cmdrs)||[],arts:(old[k]&&old[k].arts)||[],cmd2:{}}));
  S.playing=true;save();show();
 }
@@ -148,8 +158,8 @@ function show(){
   COUNTERS.forEach(c=>{t.querySelector('#ct'+i+'_'+c.key).onclick=()=>{p[c.key]=(p[c.key]||0)+1;upd(i);save();};});
   upd(i);
  });
- placeToken();
- $('#menu').style.display=n===2?'block':'block';
+ $('#hub').style.setProperty('--hs',n>=5?.85:1);
+ applyDN(false);placeToken();setTimeout(placeToken,60);
 }
 const DL={};
 function bump(i,d){
@@ -173,6 +183,25 @@ function artBg(j,k,hot){
  return a?`linear-gradient(${g},${g}),url('${a}') center/cover`:(hot?'#dc2626':COLORS[j]);
 }
 const thumb=(j,k)=>`<span class="th" style="background:${artBg(j,k,false)}"></span>`;
+const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>';
+const HALF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>';
+function applyDN(wave){
+ const el=$('#dn'),b=$('#dnb');if(!el||!b)return;
+ const dn=S.dn||0;
+ el.className=dn===1?'day':dn===2?'night':'';
+ b.innerHTML=dn===1?SUN:dn===2?MOON:HALF;
+ b.style.color=dn===1?'#facc15':dn===2?'#93c5fd':'#fff';
+ b.style.opacity=dn?1:.55;
+ const nn=el.querySelector('.dnn');
+ if(nn&&!nn.firstChild)for(let k=0;k<26;k++){const s=document.createElement('div');s.className='star';s.style.left=Math.random()*100+'%';s.style.top=Math.random()*100+'%';s.style.animationDelay=(Math.random()*3)+'s';nn.appendChild(s);}
+ if(wave&&dn){
+  const w=document.createElement('div');
+  w.style.cssText='position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:'+(dn===1?'rgba(255,214,102,.55)':'rgba(40,70,200,.55)');
+  el.appendChild(w);
+  w.animate([{transform:'scale(.2)',opacity:.9},{transform:'scale(18)',opacity:0}],{duration:1300,easing:'ease-out'}).onfinish=()=>w.remove();
+ }
+}
 let DRAG=false;
 function tokenEl(){
  let t=$('#mtoken');
@@ -181,7 +210,9 @@ function tokenEl(){
 }
 function placeToken(){
  const t=tokenEl();
- t.style.left='50%';t.style.top='50%';
+ const g=$('#game').getBoundingClientRect(),s=$('#mslot').getBoundingClientRect();
+ t.style.left=(s.left+s.width/2-g.left)+'px';t.style.top=(s.top+s.height/2-g.top)+'px';
+ if(s.width){t.style.width=t.style.height=s.width+'px';t.style.fontSize=(s.width*.5)+'px';}
  t.style.display=(S.monarch==null||DRAG)?'flex':'none';
 }
 function bindDrag(el){
@@ -196,9 +227,9 @@ function bindDrag(el){
  const end=e=>{
   if(!DRAG)return;DRAG=false;
   const t=tokenEl();t.classList.remove('drag');
-  const r=$('#game').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  const hr=$('#hub').getBoundingClientRect();
   let target=null;
-  if(Math.hypot(e.clientX-cx,e.clientY-cy)>40){
+  if(!(e.clientX>=hr.left-10&&e.clientX<=hr.right+10&&e.clientY>=hr.top-10&&e.clientY<=hr.bottom+10)){
    S.players.forEach((_,k)=>{const q=$('#life'+k).closest('.tile').getBoundingClientRect();
     if(e.clientX>=q.left&&e.clientX<=q.right&&e.clientY>=q.top&&e.clientY<=q.bottom)target=k;});
   }
@@ -476,6 +507,11 @@ chips($('#selL'),[20,25,30,40],'start');
 $('#roster').onclick=openRoster;
 $('#start').onclick=()=>newGame(false);
 $('#menu').onclick=()=>$('#panel').classList.add('open');
+{const b=$('#dnb');let tm,lp=false;
+ b.addEventListener('pointerdown',()=>{lp=false;tm=setTimeout(()=>{lp=true;S.dn=0;save();applyDN(false);},600);});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(tm)));
+ b.onclick=()=>{if(lp){lp=false;return;}S.dn=S.dn?3-S.dn:1;save();applyDN(true);};
+ window.addEventListener('resize',()=>{if(S.playing)placeToken();});}
 $('#close').onclick=()=>$('#panel').classList.remove('open');
 $('#soft').onclick=()=>{if(!confirm('Wirklich zurücksetzen (ohne Namen)'))return;$('#panel').classList.remove('open');newGame(false);};
 $('#reset').onclick=()=>{if(!confirm('Wirklich zurücksetzen (inkl. Namen)'))return;$('#panel').classList.remove('open');newGame(true);};
