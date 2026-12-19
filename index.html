@@ -39,8 +39,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .cbtn.on{background:#dc2626}
 .cbtn{background:#0006;border-radius:20px;padding:6px 20px;font-size:1.3rem}
 .bottombar{position:absolute;bottom:4%;left:0;right:0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;z-index:2;pointer-events:none}
-.cd{background:#0006;border-radius:14px;padding:3px 10px;font-size:.95rem}
-.cd.hot{background:#dc2626}
+.cd{display:flex;border-radius:10px;overflow:hidden;font-size:1rem;font-weight:700;box-shadow:0 0 0 1px #fff4}.cdc{min-width:2.6em;height:2.1em;padding:0 6px;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 4px #000,0 0 3px #000}.th{display:inline-block;width:2.6em;height:1.9em;border-radius:6px;vertical-align:middle;margin-right:4px}
 .fsmenu{position:fixed;inset:0;z-index:40;background:#000}
 .fsin{position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);transform:translate(-50%,-50%) rotate(var(--r));overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 20px 24px}
 .fsin .box{margin:0 auto;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:stretch;gap:12px}
@@ -61,7 +60,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 27</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 28</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -154,6 +153,12 @@ function showDl(i){
 function isKO(p){
  return !!p.ko||(p.poison||0)>=10||Object.values(p.cmd||{}).some(v=>v>=21)||Object.entries(p.cmd2||{}).some(([j,v])=>v>=21&&S.players[j]&&S.players[j].partner)||(KO_AT_ZERO_LIFE&&p.life<=0);
 }
+function artBg(j,k,hot){
+ const a=((S.players[j].arts||[])[k])||'';
+ const g=hot?'rgba(220,38,38,.65)':'rgba(0,0,0,.45)';
+ return a?`linear-gradient(${g},${g}),url('${a}') center/cover`:(hot?'#dc2626':COLORS[j]);
+}
+const thumb=(j,k)=>`<span class="th" style="background:${artBg(j,k,false)}"></span>`;
 function upd(i){
  const p=S.players[i];
  $('#life'+i).closest('.tile').classList.toggle('ko',isKO(p));
@@ -163,8 +168,8 @@ function upd(i){
  $('#life'+i).textContent=p.life;
  COUNTERS.forEach(c=>{const b=$('#ct'+i+'_'+c.key),v=p[c.key]||0;b.style.display=v>0?'':'none';b.innerHTML=c.icon+' '+v;});
  $('#cd'+i).innerHTML=S.players.map((q,j)=>{if(j===i)return '';const v=p.cmd[j]||0,v2=(p.cmd2||{})[j]||0;
-  const two=!!q.partner,hot=v>=21||(two&&v2>=21);
-  return `<span class="cd${hot?' hot':''}"><span style="color:${COLORS[j]}">●</span> ${two?v+' | '+v2:v}</span>`;}).join('');
+  const two=!!q.partner;
+  return `<span class="cd"><span class="cdc" style="background:${artBg(j,0,v>=21)}">${v}</span>${two?`<span class="cdc" style="background:${artBg(j,1,v2>=21)}">${v2}</span>`:''}</span>`;}).join('');
  
 }
 function hold(el,i,d){
@@ -401,9 +406,9 @@ function openCmd(i){
    b.appendChild(cb2);
    const h2=document.createElement('h4');h2.textContent='⚔ Commander-Schaden von';b.appendChild(h2);
    S.players.forEach((q,j)=>{if(j===i)return;const v=p.cmd[j]||0,v2=(p.cmd2||{})[j]||0;
-    const dot=`<span style="color:${COLORS[j]}">●</span> ${nm(j)}`;
-    b.appendChild(row(q.partner?dot+' · '+cname(j,0):dot,v,x=>{p.life-=x-v;p.cmd[j]=x;bump(i,-(x-v));},v>=21));
-    if(q.partner)b.appendChild(row(dot+' · '+cname(j,1),v2,x=>{p.life-=x-v2;p.cmd2=p.cmd2||{};p.cmd2[j]=x;bump(i,-(x-v2));},v2>=21));});}
+    const d0=thumb(j,0)+' '+nm(j),d1=thumb(j,1)+' '+nm(j);
+    b.appendChild(row(q.partner?d0+' · '+cname(j,0):d0,v,x=>{p.life-=x-v;p.cmd[j]=x;bump(i,-(x-v));},v>=21));
+    if(q.partner)b.appendChild(row(d1+' · '+cname(j,1),v2,x=>{p.life-=x-v2;p.cmd2=p.cmd2||{};p.cmd2[j]=x;bump(i,-(x-v2));},v2>=21));});}
   const c=document.createElement('button');c.textContent='Fertig';c.onclick=()=>ov.remove();b.appendChild(c);
  };
  draw();
