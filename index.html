@@ -53,7 +53,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #mtoken.drag{transform:translate(-50%,-50%) scale(1.3)}
 .cbtn.gold{color:#facc15;touch-action:none}
 .dmggrid{display:grid;gap:8px}.dcell{display:flex;gap:2px;border-radius:12px;overflow:hidden;aspect-ratio:4/3}.dcell.self{outline:1px dashed #fff8;outline-offset:2px}
-.dsub{flex:1;position:relative;display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:700;text-shadow:0 1px 5px #000,0 0 3px #000;min-width:0}
+.dsub{-webkit-touch-callout:none;flex:1;position:relative;display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:700;text-shadow:0 1px 5px #000,0 0 3px #000;min-width:0}
 .dsub .dn{position:absolute;top:4px;left:6px;right:6px;font-size:.7rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
 .dsub .dm{position:absolute;right:4px;bottom:4px;padding:0 9px;font-size:1.1rem;border-radius:9px;background:#000a}
 .fsin h4{margin:10px 0 0;opacity:.7;font-weight:600}
@@ -83,7 +83,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 40</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 41</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -539,6 +539,13 @@ function openCmd(i){
     const v=k?((p.cmd2||{})[j]||0):(p.cmd[j]||0),x=Math.max(0,v+d);if(x===v)return;
     p.life-=x-v;if(k){p.cmd2=p.cmd2||{};p.cmd2[j]=x;}else p.cmd[j]=x;
     bump(i,-(x-v));save();upd(i);draw();};
+   const holdBind=(el,j,k,d,sp)=>{
+    let to,held=false;
+    el.addEventListener('pointerdown',e=>{if(sp)e.stopPropagation();held=false;to=setTimeout(()=>{held=true;adj(j,k,10*d);},450);});
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(to)));
+    el.addEventListener('contextmenu',e=>e.preventDefault());
+    el.onclick=e=>{e.stopPropagation();if(held){held=false;return;}adj(j,k,d);};
+   };
    const pos=S.players.map((_,k)=>{const Lk=layout(S.n,k);return S.n===2?{ux:0,uy:k===0?-1:1}:{ux:Lk.span?0:(Lk.col===1?-1:1),uy:Lk.row};});
    const th=parseFloat(rot)*Math.PI/180,cs=Math.round(Math.cos(th)),sn=Math.round(Math.sin(th));
    const vv=pos.map(q=>({x:q.ux*cs+q.uy*sn,y:-q.ux*sn+q.uy*cs}));
@@ -553,8 +560,8 @@ function openCmd(i){
      s.style.background=artBg(j,k,v>=21);
      const hasArt=!!((q.arts||[])[k]);
      s.innerHTML=(hasArt?'':`<span class="dn">${(q.cmdrs&&q.cmdrs[k])||nm(j)}</span>`)+`<b>${v}</b>`+(v>=1?'<button class="dm">−</button>':'');
-     s.onclick=()=>adj(j,k,1);
-     const m=s.querySelector('.dm');if(m)m.onclick=e=>{e.stopPropagation();adj(j,k,-1);};
+     holdBind(s,j,k,1,false);
+     const m=s.querySelector('.dm');if(m)holdBind(m,j,k,-1,true);
      cell.appendChild(s);});
     dg.appendChild(cell);});
    b.appendChild(dg);
