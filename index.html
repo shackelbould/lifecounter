@@ -57,7 +57,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .dsub .dn{position:absolute;top:4px;left:6px;right:6px;font-size:.7rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
 .dsub .dm{position:absolute;right:4px;bottom:4px;padding:0 9px;font-size:1.1rem;border-radius:9px;background:#000a}
 .tile.pick::before{content:'';position:absolute;inset:0;border-radius:14px;background:rgba(255,255,255,.28);box-shadow:inset 0 0 0 5px #fff;z-index:6;pointer-events:none}
-.tile.win::before{animation:wn .55s ease-in-out 3}
+.tile.win::before{animation:wn .55s ease-in-out infinite}
 @keyframes wn{50%{background:rgba(255,255,255,.65)}}
 .st{position:absolute;right:3%;bottom:3%;z-index:4;font-size:1.8rem;color:#fff;filter:drop-shadow(0 1px 3px #000);pointer-events:none;align-items:center}.st.pop{animation:pp .6s ease-out}
 @keyframes pp{0%{transform:scale(2.4);opacity:0}60%{transform:scale(1)}}
@@ -92,7 +92,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 46</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 47</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -263,11 +263,8 @@ function bindDrag(el){
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
 }
 let ROLLING=false,ROLL_ID=0;
-function rollStarter(){
+function spin(target,hold,done){
  const n=S.n,id=++ROLL_ID;
- const target=Math.floor(Math.random()*n);
- S.starter=target;save();ROLLING=true;
- S.players.forEach((_,k)=>upd(k));
  let ring;
  if(n===2)ring=[0,1];
  else{
@@ -276,7 +273,7 @@ function rollStarter(){
   ring=[left[0],...right,...(span!=null?[span]:[]),...left.slice(1).reverse()];
  }
  const tiles=S.players.map((_,k)=>$('#life'+k).closest('.tile'));
- const g=$('#grid');g.style.pointerEvents='none';
+ const g=$('#grid'),hub=$('#hub');g.style.pointerEvents='none';hub.style.pointerEvents='none';
  const total=n*3+ring.indexOf(target);
  let s=0;
  const clear=()=>tiles.forEach(t=>t&&t.classList.remove('pick','win'));
@@ -285,13 +282,31 @@ function rollStarter(){
   clear();tiles[ring[s%n]].classList.add('pick');
   if(s>=total){
    tiles[target].classList.add('win');
-   setTimeout(()=>{if(id!==ROLL_ID)return;clear();ROLLING=false;g.style.pointerEvents='';S.players.forEach((_,k)=>upd(k));},1700);
+   setTimeout(()=>{if(id!==ROLL_ID)return;clear();g.style.pointerEvents='';hub.style.pointerEvents='';if(done)done();},hold);
    return;
   }
   const f=s/total;s++;
   setTimeout(step,60+f*f*f*400);
  };
  step();
+}
+function rollStarter(){
+ const target=Math.floor(Math.random()*S.n);
+ S.starter=target;save();ROLLING=true;
+ S.players.forEach((_,k)=>upd(k));
+ spin(target,1700,()=>{ROLLING=false;S.players.forEach((_,k)=>upd(k));});
+}
+function randomPlayer(){spin(rnd(S.n),3000);}
+function randomOpponent(i){
+ const c=S.players.map((_,k)=>k).filter(k=>k!==i);
+ spin(c[rnd(c.length)],3000);
+}
+function chooseWho(done){
+ const {ov,box}=fsOverlay(null);
+ box.innerHTML='<div class="box"></div>';const b=box.firstChild;
+ const t=document.createElement('h2');t.textContent='Gegner von wem?';t.style.cssText='margin:0;font-size:2rem';b.appendChild(t);
+ S.players.forEach((_,k)=>{mkBtn(b,nm(k),()=>{ov.remove();done(k);},'background:'+COLORS[k]);});
+ mkBtn(b,'Abbrechen',()=>ov.remove());
 }
 function seatMap(i){
  const n=S.n,L=layout(n,i),th=parseFloat(L.span?'0':L.r)*Math.PI/180,cs=Math.round(Math.cos(th)),sn=Math.round(Math.sin(th));
@@ -549,6 +564,8 @@ function openDice(){
  row.append(lab,inp);b.appendChild(row);
  const getS=()=>{let v=parseInt(inp.value,10);if(isNaN(v)||v<2)v=2;if(v>1000)v=1000;return v;};
  inp.addEventListener('input',()=>{const v=getS();ct.querySelector('span').textContent='W'+v;localStorage.setItem('dice-custom',v);});
+ mkBtn(b,'Zufälliger Spieler',()=>{ov.remove();randomPlayer();});
+ mkBtn(b,'Zufälliger Gegner',()=>chooseWho(k=>{ov.remove();randomOpponent(k);}));
  rb=mkBtn(b,'Würfe dieser Runde ('+(S.rolls||[]).length+')',()=>{ov.remove();openRolls();});
  mkBtn(b,'Schließen',()=>ov.remove());
 }
@@ -663,6 +680,7 @@ function openCmd(i){
   const ti=document.createElement('h2');ti.textContent=nm(i);ti.style.cssText='margin:0 0 8px;font-size:2rem';b.appendChild(ti);
   if(p.cmdrs&&p.cmdrs.length){const cl=document.createElement('div');cl.textContent=p.cmdrs.join(' + ');cl.style.opacity='.7';b.appendChild(cl);}
   mkBtn(b,'Leben setzen (aktuell '+p.life+')',()=>setLife(i,draw));
+  mkBtn(b,'Zufälliger Gegner',()=>{ov.remove();randomOpponent(i);});
   const h1=document.createElement('h4');h1.textContent='Counter';b.appendChild(h1);
   const grid=document.createElement('div');grid.className='ctgrid';
   COUNTERS.forEach(c=>{const v=p[c.key]||0,st=c.step||1;
