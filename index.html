@@ -39,7 +39,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .cbtn.on{background:#dc2626}
 .cbtn{background:#0006;border-radius:20px;padding:6px 20px;font-size:1.3rem}
 .bottombar{position:absolute;bottom:4%;left:0;right:0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;z-index:2;pointer-events:none}
-.cd{display:flex;border-radius:10px;overflow:hidden;font-size:1rem;font-weight:700;box-shadow:0 0 0 1px #fff4}.cdc{min-width:2.6em;height:2.1em;padding:0 6px;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 4px #000,0 0 3px #000}.th{display:inline-block;width:2.6em;height:1.9em;border-radius:6px;vertical-align:middle;margin-right:4px}
+.cd{display:flex;border-radius:10px;overflow:hidden;font-size:1rem;font-weight:700;box-shadow:0 0 0 1px #fff4}.cdc{min-width:3.4rem;height:2.7rem;padding:0 6px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;text-shadow:0 1px 4px #000,0 0 3px #000}.th{display:inline-block;width:2.6em;height:1.9em;border-radius:6px;vertical-align:middle;margin-right:4px}
 .fsmenu{position:fixed;inset:0;z-index:40;background:#000}
 .fsin{position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);transform:translate(-50%,-50%) rotate(var(--r));overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 20px 24px}
 .fsin .box{margin:0 auto;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:stretch;gap:12px}
@@ -52,6 +52,10 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #mtoken{position:absolute;z-index:30;width:2.7rem;height:2.7rem;border-radius:50%;background:#000c;border:2px solid #facc15;color:#facc15;display:flex;align-items:center;justify-content:center;font-size:1.35rem;transform:translate(-50%,-50%);touch-action:none;box-shadow:0 0 14px #facc15aa;transition:transform .12s}
 #mtoken.drag{transform:translate(-50%,-50%) scale(1.3)}
 .cbtn.gold{color:#facc15;touch-action:none}
+.dmggrid{display:grid;gap:8px}.dcell{display:flex;gap:2px;border-radius:12px;overflow:hidden;aspect-ratio:4/3}.dcell.self{outline:1px dashed #fff8;outline-offset:2px}
+.dsub{flex:1;position:relative;display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:700;text-shadow:0 1px 5px #000,0 0 3px #000;min-width:0}
+.dsub .dn{position:absolute;top:4px;left:6px;right:6px;font-size:.7rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.dsub .dm{position:absolute;right:4px;bottom:4px;padding:0 9px;font-size:1.1rem;border-radius:9px;background:#000a}
 .fsin h4{margin:10px 0 0;opacity:.7;font-weight:600}
 .fsin>.box>button{padding:14px}
 .cmd{position:absolute;inset:0;background:#000e;z-index:5;display:none;overflow-y:auto;padding:10px}
@@ -79,7 +83,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 37</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 38</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -259,7 +263,7 @@ function upd(i){
  $('#ko'+i).classList.toggle('on',!!p.ko);
  $('#life'+i).textContent=p.life;
  COUNTERS.forEach(c=>{const b=$('#ct'+i+'_'+c.key),v=p[c.key]||0;b.style.display=v>0?'':'none';b.innerHTML=c.icon+' '+v;});
- $('#cd'+i).innerHTML=S.players.map((q,j)=>{if(j===i)return '';const v=p.cmd[j]||0,v2=(p.cmd2||{})[j]||0;
+ $('#cd'+i).innerHTML=S.players.map((q,j)=>{const v=p.cmd[j]||0,v2=(p.cmd2||{})[j]||0;if(j===i&&!v&&!v2)return '';
   const two=!!q.partner;
   return `<span class="cd"><span class="cdc" style="background:${artBg(j,0,v>=21)}">${v}</span>${two?`<span class="cdc" style="background:${artBg(j,1,v2>=21)}">${v2}</span>`:''}</span>`;}).join('');
  
@@ -504,11 +508,31 @@ function openCmd(i){
    cb2.textContent='Commander: '+((p.cmdrs&&p.cmdrs.length)?p.cmdrs.join(' + '):'wählen');
    cb2.onclick=()=>chooseCommander(i,draw);
    b.appendChild(cb2);
-   const h2=document.createElement('h4');h2.textContent='Commander-Schaden von';b.appendChild(h2);
-   S.players.forEach((q,j)=>{if(j===i)return;const v=p.cmd[j]||0,v2=(p.cmd2||{})[j]||0;
-    const d0=thumb(j,0)+' '+nm(j),d1=thumb(j,1)+' '+nm(j);
-    b.appendChild(row(q.partner?d0+' · '+cname(j,0):d0,v,x=>{p.life-=x-v;p.cmd[j]=x;bump(i,-(x-v));},v>=21));
-    if(q.partner)b.appendChild(row(d1+' · '+cname(j,1),v2,x=>{p.life-=x-v2;p.cmd2=p.cmd2||{};p.cmd2[j]=x;bump(i,-(x-v2));},v2>=21));});}
+   const h2=document.createElement('h4');h2.textContent='Commander-Schaden';b.appendChild(h2);
+   const adj=(j,k,d)=>{
+    const v=k?((p.cmd2||{})[j]||0):(p.cmd[j]||0),x=Math.max(0,v+d);if(x===v)return;
+    p.life-=x-v;if(k){p.cmd2=p.cmd2||{};p.cmd2[j]=x;}else p.cmd[j]=x;
+    bump(i,-(x-v));save();upd(i);draw();};
+   const pos=S.players.map((_,k)=>{const Lk=layout(S.n,k);return S.n===2?{ux:0,uy:k===0?-1:1}:{ux:Lk.span?0:(Lk.col===1?-1:1),uy:Lk.row};});
+   const th=parseFloat(rot)*Math.PI/180,cs=Math.round(Math.cos(th)),sn=Math.round(Math.sin(th));
+   const vv=pos.map(q=>({x:q.ux*cs+q.uy*sn,y:-q.ux*sn+q.uy*cs}));
+   const xs=[...new Set(vv.map(q=>q.x))].sort((a,b)=>a-b),ys=[...new Set(vv.map(q=>q.y))].sort((a,b)=>a-b);
+   const dg=document.createElement('div');dg.className='dmggrid';dg.style.gridTemplateColumns=`repeat(${xs.length},1fr)`;
+   S.players.forEach((q,j)=>{
+    const cell=document.createElement('div');cell.className='dcell'+(j===i?' self':'');
+    cell.style.gridColumn=xs.indexOf(vv[j].x)+1;cell.style.gridRow=ys.indexOf(vv[j].y)+1;
+    (q.partner?[0,1]:[0]).forEach(k=>{
+     const v=k?((p.cmd2||{})[j]||0):(p.cmd[j]||0);
+     const s=document.createElement('div');s.className='dsub';
+     s.style.background=artBg(j,k,v>=21);
+     const hasArt=!!((q.arts||[])[k]);
+     s.innerHTML=(hasArt?'':`<span class="dn">${(q.cmdrs&&q.cmdrs[k])||nm(j)}</span>`)+`<b>${v}</b>`+(v>=1?'<button class="dm">−</button>':'');
+     s.onclick=()=>adj(j,k,1);
+     const m=s.querySelector('.dm');if(m)m.onclick=e=>{e.stopPropagation();adj(j,k,-1);};
+     cell.appendChild(s);});
+    dg.appendChild(cell);});
+   b.appendChild(dg);
+  }
   const c=document.createElement('button');c.textContent='Fertig';c.onclick=()=>ov.remove();b.appendChild(c);
  };
  draw();
