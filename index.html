@@ -19,10 +19,11 @@ button.sel{background:#3b82f6}
 button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #game{display:none;height:100%;width:100%;position:relative}
 #grid{display:grid;height:100%;gap:3px;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.tile.dragging{z-index:30;opacity:.88;box-shadow:0 12px 32px #000c;transition:none}.tile.droptgt{box-shadow:inset 0 0 0 5px #fff;filter:brightness(1.35)}
 .tile{position:relative;container-type:size;overflow:hidden;border-radius:14px}
 .in{position:absolute;left:50%;top:50%;width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(var(--r));display:flex;align-items:center;justify-content:center}
 .in.r0{width:100cqw;height:100cqh}
-.half{position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:center;font-size:3rem;opacity:.5}
+.half{touch-action:none;position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:center;font-size:3rem;opacity:.5}
 .half.m{left:0;padding-left:8%}.half.p{right:0;justify-content:flex-end;padding-right:8%}
 .skull{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(70cqmin,70vw);height:min(70cqmin,70vw);display:none;pointer-events:none}
 .skull svg{width:100%;height:100%;filter:drop-shadow(0 0 3px #fff8)}
@@ -92,7 +93,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 48</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 49</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -127,6 +128,7 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const cname=(j,k)=>{const c=S.players[j].cmdrs;return (c&&c[k])||('Commander '+(k+1));};
 const ensureDecks=r=>{if(!r.decks){r.decks=[];if(r.commanders&&r.commanders[0])r.decks.push({c:[r.commanders[0]]});}return r;};
 ROSTER.forEach(ensureDecks);
+const colorOf=j=>{const q=S.players&&S.players[j];return COLORS[((q&&q.ci!=null)?q.ci:j)%COLORS.length];};
 const nm=j=>{const p=S.players[j],r=p.rid&&ROSTER.find(x=>x.id===p.rid);return (r?r.name:p.name)||'Spieler '+(j+1);};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 
@@ -139,7 +141,7 @@ function chips(el,vals,key,cb){
 function newGame(clear){
  const old=clear===true?[]:(S.players||[]);
  S.monarch=null;S.mpos=null;S.dn=0;S.starter=null;S.rolls=[];
- S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},name:(old[k]&&old[k].name)||'',rid:(old[k]&&old[k].rid)||'',partner:!!(old[k]&&old[k].partner),cmdrs:(old[k]&&old[k].cmdrs)||[],arts:(old[k]&&old[k].arts)||[],cmd2:{}}));
+ S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},ci:(old[k]&&old[k].ci!=null)?old[k].ci:k,name:(old[k]&&old[k].name)||'',rid:(old[k]&&old[k].rid)||'',partner:!!(old[k]&&old[k].partner),cmdrs:(old[k]&&old[k].cmdrs)||[],arts:(old[k]&&old[k].arts)||[],cmd2:{}}));
  S.playing=true;save();show();rollStarter();
 }
 function layout(n,i){
@@ -163,7 +165,7 @@ function show(){
  S.players.forEach((p,i)=>{
   const L=layout(n,i);
   const t=document.createElement('div');t.className='tile';
-  t.style.background=COLORS[i];
+  t.style.background=colorOf(i);
   t.style.gridColumn=L.span?'1 / -1':(n===2?'1':(L.col===1?'1':'3'));t.style.gridRow=n===2?(i===0?'1':'3'):L.row;
   const rot=L.span?'0deg':L.r;
   t.innerHTML=`<div class="in ${L.span||L.flat&&rot==='0deg'?'r0':''}" style="--r:${rot}">
@@ -201,7 +203,7 @@ function isKO(p){
 function artBg(j,k,hot){
  const a=((S.players[j].arts||[])[k])||'';
  const g=hot?'rgba(220,38,38,.65)':'rgba(0,0,0,.45)';
- return a?`linear-gradient(${g},${g}),url('${a}') center/cover`:(hot?'#dc2626':COLORS[j]);
+ return a?`linear-gradient(${g},${g}),url('${a}') center/cover`:(hot?'#dc2626':colorOf(j));
 }
 const thumb=(j,k)=>`<span class="th" style="background:${artBg(j,k,false)}"></span>`;
 const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>';
@@ -301,18 +303,18 @@ function rollStarter(){
 function randomPlayer(){
  const c=S.players.map((_,k)=>k).filter(k=>!isKO(S.players[k]));
  if(!c.length)return;
- spin(c[rnd(c.length)],3000,null,c);
+ spin(c[rnd(c.length)],2000,null,c);
 }
 function randomOpponent(i){
  const c=S.players.map((_,k)=>k).filter(k=>k!==i&&!isKO(S.players[k]));
  if(!c.length)return;
- spin(c[rnd(c.length)],3000,null,c);
+ spin(c[rnd(c.length)],2000,null,c);
 }
 function chooseWho(done){
  const {ov,box}=fsOverlay(null);
  box.innerHTML='<div class="box"></div>';const b=box.firstChild;
  const t=document.createElement('h2');t.textContent='Gegner von wem?';t.style.cssText='margin:0;font-size:2rem';b.appendChild(t);
- S.players.forEach((_,k)=>{mkBtn(b,nm(k),()=>{ov.remove();done(k);},'background:'+COLORS[k]);});
+ S.players.forEach((_,k)=>{mkBtn(b,nm(k),()=>{ov.remove();done(k);},'background:'+colorOf(k));});
  mkBtn(b,'Abbrechen',()=>ov.remove());
 }
 function seatMap(i){
@@ -358,22 +360,55 @@ function upd(i){
  renderCd(i);
  
 }
+function swapPlayers(a,b){
+ const P=S.players,sw=k=>k===a?b:k===b?a:k;
+ [P[a],P[b]]=[P[b],P[a]];
+ P.forEach(p=>['cmd','cmd2'].forEach(f=>{if(p[f]){const o={};Object.entries(p[f]).forEach(([k,v])=>{o[sw(+k)]=v;});p[f]=o;}}));
+ if(S.monarch!=null)S.monarch=sw(S.monarch);
+ if(S.starter!=null)S.starter=sw(S.starter);
+ S.mpos=null;save();show();
+}
 function hold(el,i,d){
- let to,iv,held=false;
+ let to,iv,held=false,down=false,drag=null,sx=0,sy=0;
  const stop=()=>{clearTimeout(to);clearInterval(iv);};
+ const tileAt=(x,y,self)=>{let r=null;S.players.forEach((_,k)=>{const t=$('#life'+k).closest('.tile');if(t===self)return;const q=t.getBoundingClientRect();if(x>=q.left&&x<=q.right&&y>=q.top&&y<=q.bottom)r=k;});return r;};
+ const clearDrop=()=>S.players.forEach((_,k)=>{const t=$('#life'+k);if(t)t.closest('.tile').classList.remove('droptgt');});
  el.addEventListener('pointerdown',e=>{
-  held=false;
+  held=false;down=true;drag=null;sx=e.clientX;sy=e.clientY;
   to=setTimeout(()=>{held=true;iv=setInterval(()=>{S.players[i].life+=10*d;bump(i,10*d);upd(i);},500);
    S.players[i].life+=10*d;bump(i,10*d);upd(i);},450);
  });
- el.addEventListener('pointerup',()=>{stop();if(!held){S.players[i].life+=d;bump(i,d);upd(i);}save();});
- ['pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>{stop();save();}));
+ el.addEventListener('pointermove',e=>{
+  if(!down)return;
+  const dx=e.clientX-sx,dy=e.clientY-sy;
+  if(!drag){
+   if(held||Math.hypot(dx,dy)<18)return;
+   stop();
+   const tile=el.closest('.tile');
+   try{el.setPointerCapture(e.pointerId);}catch(_){}
+   tile.classList.add('dragging');drag={tile,tgt:null};
+  }
+  drag.tile.style.transform=`translate(${dx}px,${dy}px) scale(1.04)`;
+  const k=tileAt(e.clientX,e.clientY,drag.tile);
+  if(k!==drag.tgt){clearDrop();drag.tgt=k;if(k!=null)$('#life'+k).closest('.tile').classList.add('droptgt');}
+ });
+ const endDrag=swap=>{
+  const dg=drag;drag=null;down=false;
+  dg.tile.classList.remove('dragging');dg.tile.style.transform='';clearDrop();
+  if(swap&&dg.tgt!=null&&dg.tgt!==i)swapPlayers(i,dg.tgt);
+ };
+ el.addEventListener('pointerup',()=>{
+  if(drag){endDrag(true);return;}
+  down=false;stop();if(!held){S.players[i].life+=d;bump(i,d);upd(i);}save();
+ });
+ el.addEventListener('pointercancel',()=>{if(drag){endDrag(false);return;}down=false;stop();save();});
+ el.addEventListener('pointerleave',()=>{if(drag)return;down=false;stop();save();});
  el.addEventListener('contextmenu',e=>e.preventDefault());
 }
 
 function fsOverlay(i){
  let rot='0deg',col='#222';
- if(i!=null){const L=layout(S.n,i);rot=L.span?'0deg':L.r;col=COLORS[i];}
+ if(i!=null){const L=layout(S.n,i);rot=L.span?'0deg':L.r;col=colorOf(i);}
  const side=rot==='90deg'||rot==='-90deg';
  const ov=document.createElement('div');ov.className='fsmenu';
  ov.innerHTML=`<div class="fsin" style="--r:${rot};--w:${side?'100vh':'100vw'};--h:${side?'100vw':'100vh'};background:linear-gradient(#000b,#000b),${col}"></div>`;
@@ -671,7 +706,7 @@ function openCmd(i){
  const p=S.players[i];
  const L=layout(S.n,i),rot=L.span?'0deg':L.r,side=rot==='90deg'||rot==='-90deg';
  const ov=document.createElement('div');ov.className='fsmenu';
- ov.innerHTML=`<div class="fsin" style="--r:${rot};--w:${side?'100vh':'100vw'};--h:${side?'100vw':'100vh'};background:linear-gradient(#000b,#000b),${COLORS[i]}"></div>`;
+ ov.innerHTML=`<div class="fsin" style="--r:${rot};--w:${side?'100vh':'100vw'};--h:${side?'100vw':'100vh'};background:linear-gradient(#000b,#000b),${colorOf(i)}"></div>`;
  document.body.appendChild(ov);
  const box=ov.firstChild;
  ov.addEventListener('click',e=>{if(e.target===ov||e.target===box)ov.remove();});
