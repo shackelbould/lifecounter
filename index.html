@@ -92,7 +92,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 47</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 48</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -263,7 +263,7 @@ function bindDrag(el){
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
 }
 let ROLLING=false,ROLL_ID=0;
-function spin(target,hold,done){
+function spin(target,hold,done,allowed){
  const n=S.n,id=++ROLL_ID;
  let ring;
  if(n===2)ring=[0,1];
@@ -272,14 +272,16 @@ function spin(target,hold,done){
   for(let k=0;k<n;k++){if(layout(n,k).span)span=k;else if(k%2===0)left.push(k);else right.push(k);}
   ring=[left[0],...right,...(span!=null?[span]:[]),...left.slice(1).reverse()];
  }
+ if(allowed)ring=ring.filter(k=>allowed.includes(k));
+ const m=ring.length;
  const tiles=S.players.map((_,k)=>$('#life'+k).closest('.tile'));
  const g=$('#grid'),hub=$('#hub');g.style.pointerEvents='none';hub.style.pointerEvents='none';
- const total=n*3+ring.indexOf(target);
+ const total=m*3+ring.indexOf(target);
  let s=0;
  const clear=()=>tiles.forEach(t=>t&&t.classList.remove('pick','win'));
  const step=()=>{
   if(id!==ROLL_ID)return;
-  clear();tiles[ring[s%n]].classList.add('pick');
+  clear();tiles[ring[s%m]].classList.add('pick');
   if(s>=total){
    tiles[target].classList.add('win');
    setTimeout(()=>{if(id!==ROLL_ID)return;clear();g.style.pointerEvents='';hub.style.pointerEvents='';if(done)done();},hold);
@@ -296,10 +298,15 @@ function rollStarter(){
  S.players.forEach((_,k)=>upd(k));
  spin(target,1700,()=>{ROLLING=false;S.players.forEach((_,k)=>upd(k));});
 }
-function randomPlayer(){spin(rnd(S.n),3000);}
+function randomPlayer(){
+ const c=S.players.map((_,k)=>k).filter(k=>!isKO(S.players[k]));
+ if(!c.length)return;
+ spin(c[rnd(c.length)],3000,null,c);
+}
 function randomOpponent(i){
- const c=S.players.map((_,k)=>k).filter(k=>k!==i);
- spin(c[rnd(c.length)],3000);
+ const c=S.players.map((_,k)=>k).filter(k=>k!==i&&!isKO(S.players[k]));
+ if(!c.length)return;
+ spin(c[rnd(c.length)],3000,null,c);
 }
 function chooseWho(done){
  const {ov,box}=fsOverlay(null);
