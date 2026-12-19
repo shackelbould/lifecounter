@@ -59,7 +59,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .tile.pick::before{content:'';position:absolute;inset:0;border-radius:14px;background:rgba(255,255,255,.28);box-shadow:inset 0 0 0 5px #fff;z-index:6;pointer-events:none}
 .tile.win::before{animation:wn .55s ease-in-out 3}
 @keyframes wn{50%{background:rgba(255,255,255,.65)}}
-.st{pointer-events:none;display:inline-flex;align-items:center}.st.pop{animation:pp .6s ease-out}
+.st{position:absolute;right:3%;bottom:3%;z-index:4;font-size:1.8rem;color:#fff;filter:drop-shadow(0 1px 3px #000);pointer-events:none;align-items:center}.st.pop{animation:pp .6s ease-out}
 @keyframes pp{0%{transform:scale(2.4);opacity:0}60%{transform:scale(1)}}
 .fsin h4{margin:10px 0 0;opacity:.7;font-weight:600}
 .fsin>.box>button{padding:14px}
@@ -88,7 +88,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 43</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 44</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -165,8 +165,8 @@ function show(){
   t.innerHTML=`<div class="in ${L.span||L.flat&&rot==='0deg'?'r0':''}" style="--r:${rot}">
    <div class="art" id="art${i}"></div><div class="half m" data-d="-1">−</div><div class="half p" data-d="1">+</div>
    <div class="skull" id="sk${i}">${SKULL}</div><div class="life" id="life${i}"></div><div class="dl dlm" id="dm${i}"></div><div class="dl dlp" id="dp${i}"></div>
-   <div class="topbar"><div class="tr"><button class="cbtn nm" id="nm${i}"></button><button class="cbtn gold" id="mc${i}" style="display:none">${CROWN}</button><button class="cbtn" id="cb${i}">☰</button><button class="cbtn" id="ko${i}">☠&#xFE0E;</button><span class="cbtn st" id="st${i}" style="display:none">${FLAG}</span></div><div class="tr">${COUNTERS.map(c=>`<button class="cbtn" id="ct${i}_${c.key}" style="display:none"></button>`).join('')}</div></div>
-   <div class="bottombar" id="cd${i}"></div></div>`;
+   <div class="topbar"><div class="tr"><button class="cbtn nm" id="nm${i}"></button><button class="cbtn gold" id="mc${i}" style="display:none">${CROWN}</button><button class="cbtn" id="cb${i}">☰</button><button class="cbtn" id="ko${i}">☠&#xFE0E;</button></div><div class="tr">${COUNTERS.map(c=>`<button class="cbtn" id="ct${i}_${c.key}" style="display:none"></button>`).join('')}</div></div>
+   <div class="bottombar" id="cd${i}"></div><span class="st" id="st${i}" style="display:none">${FLAG}</span></div>`;
   g.appendChild(t);
   t.querySelectorAll('.half').forEach(h=>hold(h,i,+h.dataset.d));
   t.querySelector('#cb'+i).onclick=()=>openCmd(i);
