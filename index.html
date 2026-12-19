@@ -19,11 +19,12 @@ button.sel{background:#3b82f6}
 button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #game{display:none;height:100%;width:100%;position:relative}
 #grid{display:grid;height:100%;gap:3px;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.cbtn.nm{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tile.dragging{z-index:30;opacity:.88;box-shadow:0 12px 32px #000c;transition:none}.tile.droptgt{box-shadow:inset 0 0 0 5px #fff;filter:brightness(1.35)}
 .tile{position:relative;container-type:size;overflow:hidden;border-radius:14px}
 .in{position:absolute;left:50%;top:50%;width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(var(--r));display:flex;align-items:center;justify-content:center}
 .in.r0{width:100cqw;height:100cqh}
-.half{touch-action:none;position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:center;font-size:3rem;opacity:.5}
+.half{position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:center;font-size:3rem;opacity:.5}
 .half.m{left:0;padding-left:8%}.half.p{right:0;justify-content:flex-end;padding-right:8%}
 .skull{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(70cqmin,70vw);height:min(70cqmin,70vw);display:none;pointer-events:none}
 .skull svg{width:100%;height:100%;filter:drop-shadow(0 0 3px #fff8)}
@@ -93,7 +94,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 49</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 50</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -177,7 +178,7 @@ function show(){
   t.querySelectorAll('.half').forEach(h=>hold(h,i,+h.dataset.d));
   t.querySelector('#cb'+i).onclick=()=>openCmd(i);
   t.querySelector('#ko'+i).onclick=()=>{p.ko=!p.ko;save();upd(i);};
-  t.querySelector('#nm'+i).onclick=()=>openPicker(i);
+  tileDrag(t.querySelector('#nm'+i),i);
   bindDrag(t.querySelector('#mc'+i));
   COUNTERS.forEach(c=>{t.querySelector('#ct'+i+'_'+c.key).onclick=()=>{p[c.key]=(p[c.key]||0)+1;upd(i);save();};});
   upd(i);
@@ -369,41 +370,54 @@ function swapPlayers(a,b){
  S.mpos=null;save();show();
 }
 function hold(el,i,d){
- let to,iv,held=false,down=false,drag=null,sx=0,sy=0;
+ let to,iv,held=false;
  const stop=()=>{clearTimeout(to);clearInterval(iv);};
- const tileAt=(x,y,self)=>{let r=null;S.players.forEach((_,k)=>{const t=$('#life'+k).closest('.tile');if(t===self)return;const q=t.getBoundingClientRect();if(x>=q.left&&x<=q.right&&y>=q.top&&y<=q.bottom)r=k;});return r;};
- const clearDrop=()=>S.players.forEach((_,k)=>{const t=$('#life'+k);if(t)t.closest('.tile').classList.remove('droptgt');});
  el.addEventListener('pointerdown',e=>{
-  held=false;down=true;drag=null;sx=e.clientX;sy=e.clientY;
+  held=false;
   to=setTimeout(()=>{held=true;iv=setInterval(()=>{S.players[i].life+=10*d;bump(i,10*d);upd(i);},500);
    S.players[i].life+=10*d;bump(i,10*d);upd(i);},450);
  });
- el.addEventListener('pointermove',e=>{
-  if(!down)return;
-  const dx=e.clientX-sx,dy=e.clientY-sy;
-  if(!drag){
-   if(held||Math.hypot(dx,dy)<18)return;
-   stop();
-   const tile=el.closest('.tile');
-   try{el.setPointerCapture(e.pointerId);}catch(_){}
+ el.addEventListener('pointerup',()=>{stop();if(!held){S.players[i].life+=d;bump(i,d);upd(i);}save();});
+ ['pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>{stop();save();}));
+ el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+function tileAt(x,y,self){
+ let r=null;
+ S.players.forEach((_,k)=>{const t=$('#life'+k).closest('.tile');if(t===self)return;const q=t.getBoundingClientRect();if(x>=q.left&&x<=q.right&&y>=q.top&&y<=q.bottom)r=k;});
+ return r;
+}
+function clearDrop(){S.players.forEach((_,k)=>{const t=$('#life'+k);if(t)t.closest('.tile').classList.remove('droptgt');});}
+function tileDrag(btn,i){
+ let to,drag=null,fired=false,sx=0,sy=0;
+ btn.addEventListener('pointerdown',e=>{
+  fired=false;sx=e.clientX;sy=e.clientY;
+  clearTimeout(to);
+  to=setTimeout(()=>{
+   fired=true;
+   const tile=btn.closest('.tile');
+   try{btn.setPointerCapture(e.pointerId);}catch(_){}
    tile.classList.add('dragging');drag={tile,tgt:null};
-  }
+   if(navigator.vibrate)navigator.vibrate(30);
+  },500);
+ });
+ btn.addEventListener('pointermove',e=>{
+  const dx=e.clientX-sx,dy=e.clientY-sy;
+  if(!drag){if(Math.hypot(dx,dy)>12)clearTimeout(to);return;}
   drag.tile.style.transform=`translate(${dx}px,${dy}px) scale(1.04)`;
   const k=tileAt(e.clientX,e.clientY,drag.tile);
   if(k!==drag.tgt){clearDrop();drag.tgt=k;if(k!=null)$('#life'+k).closest('.tile').classList.add('droptgt');}
  });
- const endDrag=swap=>{
-  const dg=drag;drag=null;down=false;
+ const end=swap=>{
+  clearTimeout(to);
+  if(!drag)return;
+  const dg=drag;drag=null;
   dg.tile.classList.remove('dragging');dg.tile.style.transform='';clearDrop();
   if(swap&&dg.tgt!=null&&dg.tgt!==i)swapPlayers(i,dg.tgt);
  };
- el.addEventListener('pointerup',()=>{
-  if(drag){endDrag(true);return;}
-  down=false;stop();if(!held){S.players[i].life+=d;bump(i,d);upd(i);}save();
- });
- el.addEventListener('pointercancel',()=>{if(drag){endDrag(false);return;}down=false;stop();save();});
- el.addEventListener('pointerleave',()=>{if(drag)return;down=false;stop();save();});
- el.addEventListener('contextmenu',e=>e.preventDefault());
+ btn.addEventListener('pointerup',()=>end(true));
+ btn.addEventListener('pointercancel',()=>end(false));
+ btn.addEventListener('contextmenu',e=>e.preventDefault());
+ btn.onclick=()=>{if(fired){fired=false;return;}openPicker(i);};
 }
 
 function fsOverlay(i){
