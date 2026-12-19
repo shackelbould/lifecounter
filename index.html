@@ -61,7 +61,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 26</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 27</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -240,7 +240,10 @@ function openDecks(r,assignFn,onClose,title){
     if(assignFn)s1.onclick=()=>{assignFn(r,d);ov.remove();};else s1.disabled=true;
     const x=document.createElement('button');x.textContent='✕';
     x.onclick=()=>{if(!confirm(d.c.join(' + ')+' löschen?'))return;r.decks=r.decks.filter(y=>y!==d);saveRoster();drawList();};
-    const im=document.createElement('button');im.textContent='🖼';
+    const im=document.createElement('button');
+    const ths=(d.a||[]).filter(Boolean);
+    if(ths.length){im.style.cssText='display:flex;gap:4px;padding:6px';ths.forEach(u=>{const t=document.createElement('img');t.src=u;t.style.cssText='height:36px;width:48px;object-fit:cover;border-radius:6px;display:block';im.appendChild(t);});}
+    else im.textContent='🖼';
     im.onclick=()=>{d.a=(d.a||[]).slice();let k=0;const next=()=>{if(k>=d.c.length){saveRoster();drawList();return;}const idx=k++;openArtPicker(d.c[idx],u=>{if(u!==null)d.a[idx]=u;next();});};next();};
     row.append(s1,im,x);b.appendChild(row);
    });
