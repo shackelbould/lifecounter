@@ -56,6 +56,11 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .dsub{-webkit-touch-callout:none;flex:1;position:relative;display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:700;text-shadow:0 1px 5px #000,0 0 3px #000;min-width:0}
 .dsub .dn{position:absolute;top:4px;left:6px;right:6px;font-size:.7rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
 .dsub .dm{position:absolute;right:4px;bottom:4px;padding:0 9px;font-size:1.1rem;border-radius:9px;background:#000a}
+.tile.pick::before{content:'';position:absolute;inset:0;border-radius:14px;background:rgba(255,255,255,.28);box-shadow:inset 0 0 0 5px #fff;z-index:6;pointer-events:none}
+.tile.win::before{animation:wn .55s ease-in-out 3}
+@keyframes wn{50%{background:rgba(255,255,255,.65)}}
+.st{pointer-events:none;display:inline-flex;align-items:center}.st.pop{animation:pp .6s ease-out}
+@keyframes pp{0%{transform:scale(2.4);opacity:0}60%{transform:scale(1)}}
 .fsin h4{margin:10px 0 0;opacity:.7;font-weight:600}
 .fsin>.box>button{padding:14px}
 .cmd{position:absolute;inset:0;background:#000e;z-index:5;display:none;overflow-y:auto;padding:10px}
@@ -83,7 +88,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 42</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 43</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -105,6 +110,7 @@ const BOLT='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" st
 const STAR='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.2em"><path d="M12 2.5l2.9 6.4 7 .8-5.2 4.7 1.5 6.9L12 17.8 5.8 21.3l1.5-6.9L2.1 9.7l7-.8z"/></svg>';
 const RAD='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.2em"><circle cx="12" cy="12" r="10.5"/><path d="M10.25 8.97L7.75 4.64A8.5 8.5 0 0 1 16.25 4.64L13.75 8.97A3.5 3.5 0 0 0 10.25 8.97Z"/><path d="M15.50 12.00L20.50 12.00A8.5 8.5 0 0 1 16.25 19.36L13.75 15.03A3.5 3.5 0 0 0 15.50 12.00Z"/><path d="M10.25 15.03L7.75 19.36A8.5 8.5 0 0 1 3.50 12.00L8.50 12.00A3.5 3.5 0 0 0 10.25 15.03Z"/></svg>';
 const CROWN='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.2em"><path d="M3.5 18.5h17M4.5 18.5L3 7.5l5.5 4.5L12 5l3.5 7L21 7.5l-1.5 11"/></svg>';
+const FLAG='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.2em"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></svg>';
 const COUNTERS=[{key:'poison',label:'Gift',icon:PHI,max:10},{key:'tax',label:'C. Tax',icon:COIN},{key:'energy',label:'Energie',icon:BOLT},{key:'exp',label:'Exp',icon:STAR},{key:'rad',label:'Rad',icon:RAD}];
 const COLORS=['#b91c1c','#1d4ed8','#15803d','#a16207','#7e22ce','#0e7490'];
 const KEY='lifecounter-state-v1';
@@ -128,9 +134,9 @@ function chips(el,vals,key,cb){
 }
 function newGame(clear){
  const old=clear===true?[]:(S.players||[]);
- S.monarch=null;S.mpos=null;S.dn=0;
+ S.monarch=null;S.mpos=null;S.dn=0;S.starter=null;
  S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},name:(old[k]&&old[k].name)||'',rid:(old[k]&&old[k].rid)||'',partner:!!(old[k]&&old[k].partner),cmdrs:(old[k]&&old[k].cmdrs)||[],arts:(old[k]&&old[k].arts)||[],cmd2:{}}));
- S.playing=true;save();show();
+ S.playing=true;save();show();rollStarter();
 }
 function layout(n,i){
  if(n===2)return {r:i===0?'180deg':'0deg',flat:true,col:1,row:i+1};
@@ -159,7 +165,7 @@ function show(){
   t.innerHTML=`<div class="in ${L.span||L.flat&&rot==='0deg'?'r0':''}" style="--r:${rot}">
    <div class="art" id="art${i}"></div><div class="half m" data-d="-1">−</div><div class="half p" data-d="1">+</div>
    <div class="skull" id="sk${i}">${SKULL}</div><div class="life" id="life${i}"></div><div class="dl dlm" id="dm${i}"></div><div class="dl dlp" id="dp${i}"></div>
-   <div class="topbar"><div class="tr"><button class="cbtn nm" id="nm${i}"></button><button class="cbtn gold" id="mc${i}" style="display:none">${CROWN}</button><button class="cbtn" id="cb${i}">☰</button><button class="cbtn" id="ko${i}">☠&#xFE0E;</button></div><div class="tr">${COUNTERS.map(c=>`<button class="cbtn" id="ct${i}_${c.key}" style="display:none"></button>`).join('')}</div></div>
+   <div class="topbar"><div class="tr"><button class="cbtn nm" id="nm${i}"></button><button class="cbtn gold" id="mc${i}" style="display:none">${CROWN}</button><button class="cbtn" id="cb${i}">☰</button><button class="cbtn" id="ko${i}">☠&#xFE0E;</button><span class="cbtn st" id="st${i}" style="display:none">${FLAG}</span></div><div class="tr">${COUNTERS.map(c=>`<button class="cbtn" id="ct${i}_${c.key}" style="display:none"></button>`).join('')}</div></div>
    <div class="bottombar" id="cd${i}"></div></div>`;
   g.appendChild(t);
   t.querySelectorAll('.half').forEach(h=>hold(h,i,+h.dataset.d));
@@ -252,6 +258,37 @@ function bindDrag(el){
  };
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
 }
+let ROLLING=false,ROLL_ID=0;
+function rollStarter(){
+ const n=S.n,id=++ROLL_ID;
+ const target=Math.floor(Math.random()*n);
+ S.starter=target;save();ROLLING=true;
+ S.players.forEach((_,k)=>upd(k));
+ let ring;
+ if(n===2)ring=[0,1];
+ else{
+  const left=[],right=[];let span=null;
+  for(let k=0;k<n;k++){if(layout(n,k).span)span=k;else if(k%2===0)left.push(k);else right.push(k);}
+  ring=[left[0],...right,...(span!=null?[span]:[]),...left.slice(1).reverse()];
+ }
+ const tiles=S.players.map((_,k)=>$('#life'+k).closest('.tile'));
+ const g=$('#grid');g.style.pointerEvents='none';
+ const total=n*3+ring.indexOf(target);
+ let s=0;
+ const clear=()=>tiles.forEach(t=>t&&t.classList.remove('pick','win'));
+ const step=()=>{
+  if(id!==ROLL_ID)return;
+  clear();tiles[ring[s%n]].classList.add('pick');
+  if(s>=total){
+   tiles[target].classList.add('win');
+   setTimeout(()=>{if(id!==ROLL_ID)return;clear();ROLLING=false;g.style.pointerEvents='';S.players.forEach((_,k)=>upd(k));},1700);
+   return;
+  }
+  const f=s/total;s++;
+  setTimeout(step,60+f*f*f*400);
+ };
+ step();
+}
 function seatMap(i){
  const n=S.n,L=layout(n,i),th=parseFloat(L.span?'0':L.r)*Math.PI/180,cs=Math.round(Math.cos(th)),sn=Math.round(Math.sin(th));
  return S.players.map((_,k)=>{const Lk=layout(n,k),ux=n===2?0:(Lk.span?0:(Lk.col===1?-1:1)),uy=n===2?(k===0?-1:1):Lk.row;
@@ -285,7 +322,8 @@ function upd(i){
  if(S.monarch===i&&isKO(p)){S.monarch=null;save();placeToken();}
  $('#life'+i).closest('.tile').classList.toggle('ko',isKO(p));
  $('#nm'+i).textContent=nm(i);
- $('#mc'+i).style.display=S.monarch===i?'':'none';$('#mc'+i).style.visibility='';
+ $('#mc'+i).style.display=S.monarch===i?'':'none';
+ {const st=$('#st'+i);const on=S.starter===i&&!ROLLING;if(on&&st.style.display==='none')st.classList.add('pop');st.style.display=on?'inline-flex':'none';}$('#mc'+i).style.visibility='';
  $('#life'+i).closest('.tile').classList.toggle('mon',S.monarch===i);
  {const A=$('#art'+i),us=(p.arts||[]).filter(Boolean),k=us.join('|');if(A.dataset.k!==k){A.dataset.k=k;A.innerHTML='';us.forEach(u=>{const d=document.createElement('div');d.style.backgroundImage='url("'+u+'")';A.appendChild(d);});}}
  $('#ko'+i).classList.toggle('on',!!p.ko);
