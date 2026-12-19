@@ -39,7 +39,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .cbtn.on{background:#dc2626}
 .cbtn{background:#0006;border-radius:20px;padding:6px 20px;font-size:1.3rem}
 .bottombar{position:absolute;bottom:5%;left:0;right:0;display:grid;justify-content:center;gap:4px;z-index:2;pointer-events:none}
-.cd{display:flex;border-radius:10px;overflow:hidden;font-size:1rem;font-weight:700;box-shadow:0 0 0 1px #fff4}.cdc{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;font-size:1.15rem;text-shadow:0 1px 4px #000,0 0 3px #000}.cd.two .cdc{font-size:.95rem}.th{display:inline-block;width:2.6em;height:1.9em;border-radius:6px;vertical-align:middle;margin-right:4px}
+.cd{display:flex;border-radius:10px;overflow:hidden;font-size:1rem;font-weight:700;box-shadow:0 0 0 1px #fff4}.cdc{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;font-size:inherit;text-shadow:0 1px 4px #000,0 0 3px #000}.cd.self{box-shadow:0 0 0 1px #fffa}.th{display:inline-block;width:2.6em;height:1.9em;border-radius:6px;vertical-align:middle;margin-right:4px}
 .fsmenu{position:fixed;inset:0;z-index:40;background:#000}
 .fsin{position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);transform:translate(-50%,-50%) rotate(var(--r));overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 20px 24px}
 .fsin .box{margin:0 auto;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:stretch;gap:12px}
@@ -83,7 +83,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 39</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 40</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -170,7 +170,7 @@ function show(){
   COUNTERS.forEach(c=>{t.querySelector('#ct'+i+'_'+c.key).onclick=()=>{p[c.key]=(p[c.key]||0)+1;upd(i);save();};});
   upd(i);
  });
- applyDN(false);placeToken();setTimeout(placeToken,60);
+ applyDN(false);placeToken();setTimeout(()=>{placeToken();S.players.forEach((_,k)=>renderCd(k));},80);
 }
 const DL={};
 function bump(i,d){
@@ -259,14 +259,25 @@ function seatMap(i){
 }
 function renderCd(i){
  const el=$('#cd'+i),p=S.players[i],vv=seatMap(i);
- const idx=S.players.map((_,j)=>j).filter(j=>j!==i||(p.cmd[j]||0)||((p.cmd2||{})[j]||0));
+ const idx=S.players.map((_,j)=>j);
  const xs=[...new Set(idx.map(j=>vv[j].x))].sort((a,b)=>a-b),ys=[...new Set(idx.map(j=>vv[j].y))].sort((a,b)=>a-b);
- const small=ys.length>=3||(xs.length>=3&&ys.length>=2);
- const cw=small?'2.8rem':'3.6rem',ch=small?'2.2rem':'2.8rem';
- el.style.gridTemplateColumns=`repeat(${xs.length||1},${cw})`;
+ const cols=xs.length||1,rows=ys.length||1;
+ let cw=54,ch=42;
+ const tile=el.closest('.tile'),r=tile&&tile.getBoundingClientRect();
+ if(r&&r.width>0){
+  const L=layout(S.n,i),side=!L.span&&(L.r==='90deg'||L.r==='-90deg');
+  const W=side?r.height:r.width,H=side?r.width:r.height;
+  const font=Math.min(.28*Math.min(r.width,r.height),.30*innerWidth);
+  const avail=H-(H/2+font*.4)-H*.05-4;
+  const gap=4;
+  ch=Math.max(26,Math.min(70,(avail-gap*(rows-1))/rows));
+  cw=Math.max(34,Math.min(ch*1.35,(W-16-gap*(cols-1))/cols));
+ }
+ el.style.gridTemplateColumns=`repeat(${cols},${cw}px)`;
+ const fs=Math.max(11,ch*.44);
  el.innerHTML=idx.map(j=>{
   const q=S.players[j],v=p.cmd[j]||0,v2=(p.cmd2||{})[j]||0,two=!!q.partner;
-  return `<span class="cd${two?' two':''}" style="grid-column:${xs.indexOf(vv[j].x)+1};grid-row:${ys.indexOf(vv[j].y)+1};width:${cw};height:${ch}"><span class="cdc" style="background:${artBg(j,0,v>=21)}">${v}</span>${two?`<span class="cdc" style="background:${artBg(j,1,v2>=21)}">${v2}</span>`:''}</span>`;
+  return `<span class="cd${two?' two':''}${j===i?' self':''}" style="grid-column:${xs.indexOf(vv[j].x)+1};grid-row:${ys.indexOf(vv[j].y)+1};width:${cw}px;height:${ch}px;font-size:${two?fs*.82:fs}px"><span class="cdc" style="background:${artBg(j,0,v>=21)}">${v}</span>${two?`<span class="cdc" style="background:${artBg(j,1,v2>=21)}">${v2}</span>`:''}</span>`;
  }).join('');
 }
 function upd(i){
@@ -561,7 +572,7 @@ $('#menu').onclick=()=>$('#panel').classList.add('open');
  b.addEventListener('pointerdown',()=>{lp=false;tm=setTimeout(()=>{lp=true;S.dn=0;save();applyDN(false);},600);});
  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(tm)));
  b.onclick=()=>{if(lp){lp=false;return;}S.dn=S.dn?3-S.dn:1;save();applyDN(true);};
- window.addEventListener('resize',()=>{if(S.playing)placeToken();});}
+ window.addEventListener('resize',()=>{if(S.playing){placeToken();S.players.forEach((_,k)=>renderCd(k));}});}
 $('#close').onclick=()=>$('#panel').classList.remove('open');
 $('#soft').onclick=()=>{if(!confirm('Wirklich zurücksetzen (ohne Namen)'))return;$('#panel').classList.remove('open');newGame(false);};
 $('#reset').onclick=()=>{if(!confirm('Wirklich zurücksetzen (inkl. Namen)'))return;$('#panel').classList.remove('open');newGame(true);};
