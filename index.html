@@ -103,7 +103,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 70</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 71</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -641,11 +641,11 @@ function openDecks(r,assignFn,onClose,title,host){
  const drawSaved=()=>{
   const b=mkBox();
   head(b,'Gespeicherte Commander');
-  const sr=document.createElement('div');sr.style.cssText='display:flex;gap:8px;width:100%;max-width:22rem';
+  const sr=document.createElement('div');sr.style.cssText='display:flex;gap:8px;width:100%';
   const q=document.createElement('input');q.type='text';q.placeholder='Suchen…';q.autocapitalize='off';q.autocomplete='off';q.spellcheck=false;q.style.cssText='flex:1;min-width:0';
   const plus=document.createElement('button');plus.textContent='＋';plus.style.cssText='font-size:1.4rem;padding:0 18px';plus.onclick=()=>drawSearch(true);
   sr.append(q,plus);b.appendChild(sr);
-  const list=document.createElement('div');list.style.cssText='display:flex;flex-direction:column;gap:8px;width:100%;max-width:22rem';b.appendChild(list);
+  const list=document.createElement('div');list.style.cssText='display:flex;flex-direction:column;gap:8px;width:100%';b.appendChild(list);
   const renderList=()=>{
    list.innerHTML='';
    const f=q.value.trim().toLowerCase();
@@ -819,7 +819,7 @@ function chooseCommander(i,cb,host){
 }
 function tabBar(b,active,goName,goCmd){
  const row=document.createElement('div');
- row.style.cssText='display:flex;width:100%;max-width:22rem;padding:3px;border-radius:999px;background:#111;border:1px solid #fff3;gap:3px;margin-bottom:6px';
+ row.style.cssText='display:flex;width:100%;padding:3px;border-radius:999px;background:#111;border:1px solid #fff3;gap:3px;margin-bottom:6px';
  [['name','Name',goName],['cmd','Commander',goCmd]].forEach(([k,l,fn])=>{
   const x=document.createElement('button');x.textContent=l;
   x.style.cssText='flex:1;padding:8px 10px;border-radius:999px;border:0;font-size:1rem;font-weight:600;'+(k===active?'background:#fff;color:#000':'background:transparent;color:#fff;opacity:.75');
