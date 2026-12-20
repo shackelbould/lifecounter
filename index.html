@@ -103,7 +103,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 64</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 65</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -211,7 +211,12 @@ function show(){
     closeCex();
     cb.classList.add('cexp');
     const m=document.createElement('button');m.className='cbtn cminus';m.textContent='−';
-    m.onclick=e=>{e.stopPropagation();p[c.key]=Math.max(0,(p[c.key]||0)-1);upd(i);save();if(!(p[c.key]>0))closeCex();else rearmCex();};
+    const lab=()=>{m.textContent=(p[c.key]||0)>0?'−':'✕';};lab();
+    m.onclick=e=>{e.stopPropagation();p.pin=p.pin||{};const v=p[c.key]||0;
+     if(v<=0){p.pin[c.key]=false;upd(i);save();closeCex();return;}
+     p[c.key]=v-1;if(p[c.key]===0)p.pin[c.key]=true;
+     upd(i);save();lab();rearmCex();};
+    cb._lab=lab;
     cb.after(m);m.style.left=(cb.offsetLeft+cb.offsetWidth/2)+'px';m.style.top=(cb.offsetTop+cb.offsetHeight*1.175+6)+'px';
     CEX={cb,m,tm:setTimeout(closeCex,3000)};
     if(navigator.vibrate)navigator.vibrate(25);
@@ -219,7 +224,7 @@ function show(){
    cb.addEventListener('pointerdown',()=>{fired=false;clearTimeout(to);to=setTimeout(()=>{fired=true;expand();},450);});
    ['pointerup','pointerleave','pointercancel'].forEach(ev=>cb.addEventListener(ev,()=>clearTimeout(to)));
    cb.addEventListener('contextmenu',e=>e.preventDefault());
-   cb.onclick=()=>{if(fired){fired=false;return;}p[c.key]=(p[c.key]||0)+1;upd(i);save();rearmCex();if(c.key==='poison'&&S.monarch===i&&S.monHint!==false)monarchAsk(i,0);};
+   cb.onclick=()=>{if(fired){fired=false;return;}p[c.key]=(p[c.key]||0)+1;upd(i);save();if(CEX&&CEX.cb===cb&&cb._lab)cb._lab();rearmCex();if(c.key==='poison'&&S.monarch===i&&S.monHint!==false)monarchAsk(i,0);};
   });
   upd(i);
  });
@@ -399,7 +404,7 @@ function upd(i){
  {const A=$('#art'+i),us=(p.arts||[]).filter(Boolean),k=us.join('|');if(A.dataset.k!==k){A.dataset.k=k;A.innerHTML='';us.forEach(u=>{const d=document.createElement('div');d.style.backgroundImage='url("'+u+'")';A.appendChild(d);});}}
  $('#ko'+i).classList.toggle('on',!!p.ko);
  $('#life'+i).textContent=p.life;
- COUNTERS.forEach(c=>{const b=$('#ct'+i+'_'+c.key),v=p[c.key]||0;b.style.display=(v>0&&(c.key!=='tax2'||p.partner))?'':'none';b.innerHTML=c.icon+((p.partner&&(c.key==='tax'||c.key==='tax2'))?'<sup style="font-size:.6em">'+(c.key==='tax'?1:2)+'</sup>':'')+' '+v;});
+ COUNTERS.forEach(c=>{const b=$('#ct'+i+'_'+c.key),v=p[c.key]||0;b.style.display=((v>0||(p.pin&&p.pin[c.key]))&&(c.key!=='tax2'||p.partner))?'':'none';b.innerHTML=c.icon+((p.partner&&(c.key==='tax'||c.key==='tax2'))?'<sup style="font-size:.6em">'+(c.key==='tax'?1:2)+'</sup>':'')+' '+v;});
  renderCd(i);
  
 }
@@ -757,7 +762,7 @@ function chooseCommander(i,cb){
  const p=S.players[i];
  const r=(p.rid&&ROSTER.find(x=>x.id===p.rid))||null;
  openDecks(r,(rr,deck)=>{
-  p.cmdrs=deck?deck.c.slice():[];p.arts=deck?(deck.a||[]).slice():[];p.partner=p.cmdrs.length===2;if(!p.partner)p.tax2=0;save();
+  p.cmdrs=deck?deck.c.slice():[];p.arts=deck?(deck.a||[]).slice():[];p.partner=p.cmdrs.length===2;if(!p.partner){p.tax2=0;if(p.pin)p.pin.tax2=false;}save();
   S.players.forEach((_,k)=>{if($('#nm'+k))upd(k);});
   if(cb)cb();
  },null,nm(i));
@@ -765,7 +770,7 @@ function chooseCommander(i,cb){
 function openPicker(i){
  const p=S.players[i];
  const {ov,box}=fsOverlay(i);
- const clr=()=>{p.cmdrs=[];p.arts=[];p.partner=false;p.tax2=0;};
+ const clr=()=>{p.cmdrs=[];p.arts=[];p.partner=false;p.tax2=0;if(p.pin)p.pin.tax2=false;};
  const assign=r=>{if(p.rid!==r.id)clr();p.rid=r.id;p.name=r.name;save();refreshNames();ov.remove();};
  const head=(b,txt)=>{const t=document.createElement('h2');t.textContent=txt;t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);};
  const drawList=()=>{
@@ -851,10 +856,10 @@ function openCmd(i){
   const grid=document.createElement('div');grid.className='ctgrid';
   COUNTERS.forEach(c=>{if(c.key==='tax2'&&!p.partner)return;const v=p[c.key]||0,st=c.step||1;
    const t=document.createElement('div');t.className='ctile';
-   t.innerHTML=`<div class="ci">${c.icon}</div><div class="cl">${(p.partner&&c.key==='tax')?'C. Tax 1':c.label}</div>`+(v>=1?`<div class="cv"><b style="${c.max&&v>=c.max?'color:#f87171':''}">${v}</b><button class="cm">−</button></div>`:'');
+   t.innerHTML=`<div class="ci">${c.icon}</div><div class="cl">${(p.partner&&c.key==='tax')?'C. Tax 1':c.label}</div>`+((v>=1||(p.pin&&p.pin[c.key]))?`<div class="cv"><b style="${c.max&&v>=c.max?'color:#f87171':''}">${v}</b><button class="cm">${v>=1?'−':'✕'}</button></div>`:'');
    t.onclick=()=>{p[c.key]=v+st;save();upd(i);draw();if(c.key==='poison'&&S.monarch===i&&S.monHint!==false)monarchAsk(i,0);};
    const m=t.querySelector('.cm');
-   if(m)m.onclick=e=>{e.stopPropagation();p[c.key]=Math.max(0,v-st);save();upd(i);draw();};
+   if(m)m.onclick=e=>{e.stopPropagation();p.pin=p.pin||{};if(v<=0){p.pin[c.key]=false;}else{p[c.key]=Math.max(0,v-st);if(p[c.key]===0)p.pin[c.key]=true;}save();upd(i);draw();};
    grid.appendChild(t);});
   b.appendChild(grid);
   if(S.n>1){
