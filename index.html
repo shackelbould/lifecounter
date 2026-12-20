@@ -103,7 +103,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 72</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 73</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -224,7 +224,7 @@ function show(){
    cb.addEventListener('pointerdown',()=>{fired=false;clearTimeout(to);to=setTimeout(()=>{fired=true;expand();},450);});
    ['pointerup','pointerleave','pointercancel'].forEach(ev=>cb.addEventListener(ev,()=>clearTimeout(to)));
    cb.addEventListener('contextmenu',e=>e.preventDefault());
-   cb.onclick=()=>{if(fired){fired=false;return;}p[c.key]=(p[c.key]||0)+1;upd(i);save();if(CEX&&CEX.cb===cb&&cb._lab)cb._lab();rearmCex();if(c.key==='poison'&&S.monarch===i&&S.monHint!==false)monarchAsk(i,0);};
+   cb.onclick=()=>{if(fired){fired=false;return;}p[c.key]=(p[c.key]||0)+1;upd(i);save();if(CEX&&CEX.cb===cb&&cb._lab)cb._lab();rearmCex();if(c.key==='poison'&&S.monarch===i&&S.monHint!==false)monarchSoon(i);};
   });
   upd(i);
  });
@@ -422,6 +422,8 @@ function monarchClear(){
  MH.els.forEach(e=>e.remove());MH.els=[];
  if(MH.mc){MH.mc.classList.remove('mpulse');MH.mc=null;}
 }
+const MSOON={};
+function monarchSoon(i){clearTimeout(MSOON[i]);MSOON[i]=setTimeout(()=>monarchAsk(i,0),2500);}
 function monarchAsk(i,tries,force){
  if(S.monarch!==i||!S.playing)return;
  if(!force&&(S.monHint===false||MH.force))return;
@@ -919,7 +921,7 @@ function openCmd(i){
   ['tax','tax2','treasure','food','poison','rad','energy','exp'].map(k=>COUNTERS.find(c=>c.key===k)).filter(Boolean).forEach(c=>{if(c.key==='tax2'&&!p.partner)return;const v=p[c.key]||0,st=c.step||1;
    const t=document.createElement('div');t.className='ctile';
    t.innerHTML=`<div class="ci">${c.icon}</div><div class="cl">${(p.partner&&c.key==='tax')?'C. Tax 1':c.label}</div>`+((v>=1||(p.pin&&p.pin[c.key]))?`<div class="cv"><b style="${c.max&&v>=c.max?'color:#f87171':''}">${v}</b><button class="cm">${v>=1?'−':'✕'}</button></div>`:'');
-   t.onclick=()=>{p[c.key]=v+st;save();upd(i);draw();if(c.key==='poison'&&S.monarch===i&&S.monHint!==false)monarchAsk(i,0);};
+   t.onclick=()=>{p[c.key]=v+st;save();upd(i);draw();if(c.key==='poison'&&S.monarch===i&&S.monHint!==false)monarchSoon(i);};
    const m=t.querySelector('.cm');
    if(m)m.onclick=e=>{e.stopPropagation();p.pin=p.pin||{};if(v<=0){p.pin[c.key]=false;}else{p[c.key]=Math.max(0,v-st);if(p[c.key]===0)p.pin[c.key]=true;}save();upd(i);draw();};
    grid.appendChild(t);});
