@@ -103,7 +103,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 68</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 69</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -612,7 +612,7 @@ function openDecks(r,assignFn,onClose,title,host){
     if(assignFn){assignFn(r,d);ov.remove();}else drawList();},'background:#15803d');
    if(sel.length===1&&!partnerMode)mkBtn(act,'＋ Partner suchen',()=>{partnerMode=true;inp.value='';res.innerHTML='';renderAct();inp.focus();});
    if(sel.length)mkBtn(act,'Auswahl löschen',()=>{sel=[];partnerMode=false;inp.value='';res.innerHTML='';renderAct();});
-   mkBtn(act,'Abbrechen',drawList);
+   mkBtn(act,'Abbrechen',()=>{if(host&&assignFn)(persist?drawSaved:drawHome)();else drawList();});
   };
   const doSearch=async()=>{
    const t=inp.value.trim();
@@ -630,7 +630,46 @@ function openDecks(r,assignFn,onClose,title,host){
   inp.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(doSearch,400);});
   renderAct();
  };
- drawList();
+ const drawHome=()=>{
+  const b=mkBox();
+  head(b,title||r.name,saved?'Commander wählen':'Kein gespeicherter Spieler – Commander nur für diese Runde');
+  if(saved)mkBtn(b,'Gespeicherte Commander ('+r.decks.length+')',drawSaved);
+  mkBtn(b,'Commander nur für diese Runde',()=>drawSearch(false));
+  mkBtn(b,'Schließen',close);
+ };
+ const drawSaved=()=>{
+  const b=mkBox();
+  head(b,'Gespeicherte Commander');
+  const sr=document.createElement('div');sr.style.cssText='display:flex;gap:8px;width:100%;max-width:22rem';
+  const q=document.createElement('input');q.type='text';q.placeholder='Suchen…';q.autocapitalize='off';q.autocomplete='off';q.spellcheck=false;q.style.cssText='flex:1;min-width:0';
+  const plus=document.createElement('button');plus.textContent='＋';plus.style.cssText='font-size:1.4rem;padding:0 18px';plus.onclick=()=>drawSearch(true);
+  sr.append(q,plus);b.appendChild(sr);
+  mkBtn(b,'Ohne Commander',()=>{assignFn(r,null);ov.remove();});
+  const list=document.createElement('div');list.style.cssText='display:flex;flex-direction:column;gap:8px;width:100%;max-width:22rem';b.appendChild(list);
+  const renderList=()=>{
+   list.innerHTML='';
+   const f=q.value.trim().toLowerCase();
+   const ds=r.decks.filter(d=>!f||d.c.join(' + ').toLowerCase().includes(f));
+   if(!ds.length){const e=document.createElement('div');e.textContent=r.decks.length?'Keine Treffer.':'Noch keine Commander gespeichert.';e.style.opacity='.7';list.appendChild(e);}
+   ds.forEach(d=>{
+    const row=document.createElement('div');row.className='cr';row.style.gap='6px';
+    const s1=document.createElement('button');s1.style.flex='1';s1.textContent=d.c.join(' + ');
+    s1.onclick=()=>{assignFn(r,d);ov.remove();};
+    const im=document.createElement('button');
+    const ths=(d.a||[]).filter(Boolean);
+    if(ths.length){im.style.cssText='display:flex;gap:4px;padding:6px';ths.forEach(u=>{const t=document.createElement('img');t.src=u;t.style.cssText='height:36px;width:48px;object-fit:cover;border-radius:6px;display:block';im.appendChild(t);});}
+    else im.textContent='🖼';
+    im.onclick=()=>{d.a=(d.a||[]).slice();let k=0;const next=()=>{if(k>=d.c.length){saveRoster();renderList();return;}const idx=k++;openArtPicker(d.c[idx],u=>{if(u!==null)d.a[idx]=u;next();});};next();};
+    const x=document.createElement('button');x.textContent='✕';
+    x.onclick=()=>{if(!confirm(d.c.join(' + ')+' löschen?'))return;r.decks=r.decks.filter(y=>y!==d);saveRoster();renderList();};
+    row.append(s1,im,x);list.appendChild(row);
+   });
+  };
+  q.addEventListener('input',renderList);
+  renderList();
+  mkBtn(b,'Zurück',drawHome);
+ };
+ if(host&&assignFn)drawHome();else drawList();
 }
 const DIEICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>';
 const DSHAPE={
@@ -648,7 +687,7 @@ const rnd=m=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%m
 function openRolls(){
  const {ov,box}=fsOverlay(null);
  const draw=()=>{
-  const b=mkBox();
+  box.innerHTML='<div class="box"></div>';const b=box.firstChild;
   const t=document.createElement('h2');t.textContent='Würfe dieser Runde';t.style.cssText='margin:0;font-size:2rem';b.appendChild(t);
   const L=S.rolls||[];
   if(!L.length){const d=document.createElement('div');d.textContent='Noch keine Würfe.';d.style.opacity='.7';b.appendChild(d);}
@@ -678,7 +717,7 @@ const STORMSVG='<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><cir
 function openMana(){
  S.mana=S.mana||{W:0,U:0,B:0,R:0,G:0,C:0};if(S.storm==null)S.storm=0;
  const {ov,box}=fsOverlay(null);
- const b=mkBox();
+ box.innerHTML='<div class="box"></div>';const b=box.firstChild;
  const t=document.createElement('h2');t.textContent='Manazähler';t.style.cssText='margin:0;font-size:1.8rem';const list=document.createElement('div');list.style.cssText='display:flex;flex-direction:column;gap:7px;width:100%;max-width:24rem';b.appendChild(list);t.style.textAlign='left';list.appendChild(t);
  const refs=[],redraw=()=>refs.forEach(f=>f());
  const cell=(svg,label,get,set,extra)=>{
@@ -699,7 +738,7 @@ function openMana(){
 }
 function openDice(){
  const {ov,box}=fsOverlay(null);
- const b=mkBox();
+ box.innerHTML='<div class="box"></div>';const b=box.firstChild;
  const t=document.createElement('h2');t.textContent='Würfel';t.style.cssText='margin:0;font-size:2rem';b.appendChild(t);
  const res=document.createElement('div');res.className='diceres';
  const face=document.createElement('div');face.className='dface';face.innerHTML='<span class="dval">–</span>';res.appendChild(face);b.appendChild(res);
@@ -753,7 +792,7 @@ function openDice(){
 }
 function setLife(i,cb){
  const p=S.players[i],{ov,box}=fsOverlay(null);
- const b=mkBox();
+ box.innerHTML='<div class="box"></div>';const b=box.firstChild;
  const t=document.createElement('h2');t.textContent='Leben setzen';t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);
  const s=document.createElement('div');s.textContent=nm(i)+' · aktuell '+p.life;s.style.opacity='.7';b.appendChild(s);
  const inp=document.createElement('input');inp.type='number';inp.value=p.life;inp.step='1';b.appendChild(inp);
@@ -793,7 +832,7 @@ function openPicker(i){
  const p=S.players[i];
  const host=fsOverlay(i);const {ov,box}=host;
  const clr=()=>{p.cmdrs=[];p.arts=[];p.partner=false;p.tax2=0;if(p.pin)p.pin.tax2=false;};
- const assign=r=>{if(p.rid!==r.id)clr();p.rid=r.id;p.name=r.name;save();refreshNames();ov.remove();};
+ const assign=r=>{if(p.rid!==r.id)clr();p.rid=r.id;p.name=r.name;save();refreshNames();drawCmdr();};
  const head=(b,txt)=>{const t=document.createElement('h2');t.textContent=txt;t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);};
  const drawCmdr=()=>{host.top=b=>tabBar(b,'cmd',drawMain,drawCmdr);chooseCommander(i,null,host);};
  const newBox=()=>{box.innerHTML='<div class="box"></div>';const b=box.firstChild;tabBar(b,'name',drawMain,drawCmdr);return b;};
@@ -824,7 +863,7 @@ function openPicker(i){
    const r={id:newId(),name:v.trim().slice(0,14),commanders:[],decks:[]};ROSTER.push(r);saveRoster();assign(r);});
   mkBtn(b,'Freier Name…',()=>{
    const v=prompt('Name des Spielers',nm(i));if(v===null)return;
-   if(p.rid)clr();p.rid='';p.name=v.trim().slice(0,14);save();refreshNames();ov.remove();});
+   if(p.rid)clr();p.rid='';p.name=v.trim().slice(0,14);save();refreshNames();drawCmdr();});
   mkBtn(b,'Schließen',()=>ov.remove());
  };
  drawMain();
