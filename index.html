@@ -103,18 +103,17 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 73</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 74</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
  <button class="go" id="start">Start</button>
 </div>
-<div id="game"><div id="grid"></div><div id="dn"><div class="dnd"></div><div class="dnn"></div></div><div id="hub"><button id="menu" class="hb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.5 3.5v4.5H16"/></svg></button><span id="mslot" class="hb"></span><button id="dnb" class="hb"></button><button id="dicebtn" class="hb"></button><button id="manabtn" class="hb"></button></div></div>
+<div id="game"><div id="grid"></div><div id="dn"><div class="dnd"></div><div class="dnn"></div></div><div id="hub"><button id="menu" class="hb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><span id="mslot" class="hb"></span><button id="dnb" class="hb"></button><button id="dicebtn" class="hb"></button><button id="manabtn" class="hb"></button></div></div>
 <div id="panel">
- <button id="soft">Reset</button>
- <button id="reset">Full Reset</button>
- <button id="monhint"></button>
+ <button id="newgame">Neues Spiel</button>
  <button id="back">Setup</button>
+ <button id="monhint"></button>
  <button id="close">Schließen</button>
 </div>
 <script>
@@ -183,8 +182,8 @@ function show(){
  const hub=window._hub||(window._hub=$('#hub'));
  g.innerHTML='';g.appendChild(hub);
  const n=S.n,rowsN=Math.ceil(n/2);
- g.style.gridTemplateColumns=n===2?'1fr':'1fr auto 1fr';
- g.style.gridTemplateRows=n===2?'1fr auto 1fr':`repeat(${rowsN},1fr)`;
+ g.style.gridTemplateColumns=n===2?'minmax(0,1fr)':'minmax(0,1fr) auto minmax(0,1fr)';
+ g.style.gridTemplateRows=n===2?'minmax(0,1fr) auto minmax(0,1fr)':`repeat(${rowsN},minmax(0,1fr))`;
  hub.className=n===2?'':'v';
  hub.style.gridColumn=n===2?'1':'2';
  hub.style.gridRow=n===2?'2':`1 / span ${n%2?rowsN-1:rowsN}`;
@@ -979,8 +978,14 @@ const monTxt=()=>{$('#monhint').textContent='Monarch-Hinweis: '+(S.monHint===fal
 $('#monhint').onclick=()=>{S.monHint=S.monHint===false;save();monTxt();if(!MH.force)monarchClear();};
 sideClose($('#panel'),$('#panel'),()=>$('#panel').classList.remove('open'));
 $('#close').onclick=()=>$('#panel').classList.remove('open');
-$('#soft').onclick=()=>{if(!confirm('Wirklich zurücksetzen (ohne Namen)'))return;$('#panel').classList.remove('open');newGame(false);};
-$('#reset').onclick=()=>{if(!confirm('Wirklich zurücksetzen (inkl. Namen)'))return;$('#panel').classList.remove('open');newGame(true);};
+$('#newgame').onclick=()=>{
+ const {ov,box}=fsOverlay(null);
+ box.innerHTML='<div class="box"></div>';const b=box.firstChild;
+ const t=document.createElement('h2');t.textContent='Neues Spiel';t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);
+ mkBtn(b,'Neues Spiel mit gleichen Spielern',()=>{if(!confirm('Wirklich zurücksetzen (ohne Namen)'))return;ov.remove();$('#panel').classList.remove('open');newGame(false);});
+ mkBtn(b,'Neues Spiel mit anderen Spielern',()=>{if(!confirm('Wirklich zurücksetzen (inkl. Namen)'))return;ov.remove();$('#panel').classList.remove('open');newGame(true);});
+ mkBtn(b,'Zurück',()=>ov.remove());
+};
 $('#back').onclick=()=>{S.playing=false;save();$('#panel').classList.remove('open');show();};
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 document.addEventListener('dblclick',e=>e.preventDefault());
