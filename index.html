@@ -100,7 +100,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 59</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 60</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -124,7 +124,7 @@ const STAR='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" st
 const RAD='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.2em"><circle cx="12" cy="12" r="10.5"/><path d="M10.25 8.97L7.75 4.64A8.5 8.5 0 0 1 16.25 4.64L13.75 8.97A3.5 3.5 0 0 0 10.25 8.97Z"/><path d="M15.50 12.00L20.50 12.00A8.5 8.5 0 0 1 16.25 19.36L13.75 15.03A3.5 3.5 0 0 0 15.50 12.00Z"/><path d="M10.25 15.03L7.75 19.36A8.5 8.5 0 0 1 3.50 12.00L8.50 12.00A3.5 3.5 0 0 0 10.25 15.03Z"/></svg>';
 const CROWN='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.2em"><path d="M3.5 18.5h17M4.5 18.5L3 7.5l5.5 4.5L12 5l3.5 7L21 7.5l-1.5 11"/></svg>';
 const FLAG='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.2em"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></svg>';
-const COUNTERS=[{key:'poison',label:'Gift',icon:PHI,max:10},{key:'tax',label:'C. Tax',icon:COIN},{key:'energy',label:'Energie',icon:BOLT},{key:'exp',label:'Exp',icon:STAR},{key:'rad',label:'Rad',icon:RAD}];
+const COUNTERS=[{key:'poison',label:'Gift',icon:PHI,max:10},{key:'tax',label:'C. Tax',icon:COIN},{key:'tax2',label:'C. Tax 2',icon:COIN},{key:'energy',label:'Energie',icon:BOLT},{key:'exp',label:'Exp',icon:STAR},{key:'rad',label:'Rad',icon:RAD}];
 const COLORS=['#b91c1c','#1d4ed8','#15803d','#a16207','#7e22ce','#0e7490'];
 const KEY='lifecounter-state-v1';
 let S=JSON.parse(localStorage.getItem(KEY)||'null')||{n:4,start:40,players:null,playing:false};
@@ -367,7 +367,7 @@ function upd(i){
  {const A=$('#art'+i),us=(p.arts||[]).filter(Boolean),k=us.join('|');if(A.dataset.k!==k){A.dataset.k=k;A.innerHTML='';us.forEach(u=>{const d=document.createElement('div');d.style.backgroundImage='url("'+u+'")';A.appendChild(d);});}}
  $('#ko'+i).classList.toggle('on',!!p.ko);
  $('#life'+i).textContent=p.life;
- COUNTERS.forEach(c=>{const b=$('#ct'+i+'_'+c.key),v=p[c.key]||0;b.style.display=v>0?'':'none';b.innerHTML=c.icon+' '+v;});
+ COUNTERS.forEach(c=>{const b=$('#ct'+i+'_'+c.key),v=p[c.key]||0;b.style.display=(v>0&&(c.key!=='tax2'||p.partner))?'':'none';b.innerHTML=c.icon+((p.partner&&(c.key==='tax'||c.key==='tax2'))?'<sup style="font-size:.6em">'+(c.key==='tax'?1:2)+'</sup>':'')+' '+v;});
  renderCd(i);
  
 }
@@ -725,7 +725,7 @@ function chooseCommander(i,cb){
  const p=S.players[i];
  const r=(p.rid&&ROSTER.find(x=>x.id===p.rid))||null;
  openDecks(r,(rr,deck)=>{
-  p.cmdrs=deck?deck.c.slice():[];p.arts=deck?(deck.a||[]).slice():[];p.partner=p.cmdrs.length===2;save();
+  p.cmdrs=deck?deck.c.slice():[];p.arts=deck?(deck.a||[]).slice():[];p.partner=p.cmdrs.length===2;if(!p.partner)p.tax2=0;save();
   S.players.forEach((_,k)=>{if($('#nm'+k))upd(k);});
   if(cb)cb();
  },null,nm(i));
@@ -733,7 +733,7 @@ function chooseCommander(i,cb){
 function openPicker(i){
  const p=S.players[i];
  const {ov,box}=fsOverlay(i);
- const clr=()=>{p.cmdrs=[];p.arts=[];p.partner=false;};
+ const clr=()=>{p.cmdrs=[];p.arts=[];p.partner=false;p.tax2=0;};
  const assign=r=>{if(p.rid!==r.id)clr();p.rid=r.id;p.name=r.name;save();refreshNames();ov.remove();};
  const head=(b,txt)=>{const t=document.createElement('h2');t.textContent=txt;t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);};
  const drawList=()=>{
@@ -817,9 +817,9 @@ function openCmd(i){
   mkBtn(b,'Zufälliger Gegner',()=>{ov.remove();randomOpponent(i);});
   const h1=document.createElement('h4');h1.textContent='Counter';b.appendChild(h1);
   const grid=document.createElement('div');grid.className='ctgrid';
-  COUNTERS.forEach(c=>{const v=p[c.key]||0,st=c.step||1;
+  COUNTERS.forEach(c=>{if(c.key==='tax2'&&!p.partner)return;const v=p[c.key]||0,st=c.step||1;
    const t=document.createElement('div');t.className='ctile';
-   t.innerHTML=`<div class="ci">${c.icon}</div><div class="cl">${c.label}</div>`+(v>=1?`<div class="cv"><b style="${c.max&&v>=c.max?'color:#f87171':''}">${v}</b><button class="cm">−</button></div>`:'');
+   t.innerHTML=`<div class="ci">${c.icon}</div><div class="cl">${(p.partner&&c.key==='tax')?'C. Tax 1':c.label}</div>`+(v>=1?`<div class="cv"><b style="${c.max&&v>=c.max?'color:#f87171':''}">${v}</b><button class="cm">−</button></div>`:'');
    t.onclick=()=>{p[c.key]=v+st;save();upd(i);draw();if(c.key==='poison'&&S.monarch===i&&S.monHint!==false)monarchAsk(i,0);};
    const m=t.querySelector('.cm');
    if(m)m.onclick=e=>{e.stopPropagation();p[c.key]=Math.max(0,v-st);save();upd(i);draw();};
