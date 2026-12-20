@@ -104,13 +104,13 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel>button{width:min(80vw,320px);padding:14px 18px}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 76</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 77</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
  <button class="go" id="start">Start</button>
 </div>
-<div id="game"><div id="grid"></div><div id="dn"><div class="dnd"></div><div class="dnn"></div></div><div id="hub"><button id="menu" class="hb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><span id="mslot" class="hb"></span><button id="dnb" class="hb"></button><button id="dicebtn" class="hb"></button><button id="manabtn" class="hb"></button></div></div>
+<div id="game"><div id="grid"></div><div id="dn"><div class="dnd"></div><div class="dnn"></div></div><div id="hub"><button id="menu" class="hb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><span id="mslot" class="hb"></span><button id="dnb" class="hb"></button><button id="dicebtn" class="hb"></button><button id="manabtn" class="hb"></button><button id="histbtn" class="hb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></button></div></div>
 <div id="panel">
  <button id="newgame">Neues Spiel</button>
  <button id="back">Setup</button>
@@ -130,6 +130,7 @@ const FLAG='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" st
 const FOOD='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.2em"><path d=\"M12 7.5C10 5.8 6 6 4.800 9.500c-1.100 3.200.600 8 3 10.500 1.300 1.200 2.800.6 4.200.2 1.400.4 2.900 1 4.200-.2 2.400-2.500 4.100-7.300 3-10.500C17.900 6 14 5.800 12 7.500z\"/><path d=\"M12 7.500c0-2 1.100-3.700 3.200-4.500\"/></svg>';
 const TREASURE='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.2em"><path d=\"M3.500 11V8.500a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3V11\"/><rect x=\"3.500\" y=\"11\" width=\"17\" height=\"8.500\" rx=\"1.500\"/><path d=\"M12 11v1.500\"/><circle cx=\"12\" cy=\"14.500\" r=\"1.300\"/></svg>';
 const COUNTERS=[{key:'poison',label:'Gift',icon:PHI,max:10},{key:'tax',label:'C. Tax',icon:COIN},{key:'tax2',label:'C. Tax 2',icon:COIN},{key:'energy',label:'Energie',icon:BOLT},{key:'exp',label:'Exp',icon:STAR},{key:'rad',label:'Rad',icon:RAD},{key:'food',label:'Food',icon:FOOD},{key:'treasure',label:'Schatz',icon:TREASURE}];
+let LS={};
 const COLORS=['#b91c1c','#1d4ed8','#15803d','#a16207','#7e22ce','#0e7490'];
 const KEY='lifecounter-state-v1';
 let S=JSON.parse(localStorage.getItem(KEY)||'null')||{n:4,start:40,players:null,playing:false};
@@ -153,7 +154,7 @@ function chips(el,vals,key,cb){
 }
 function newGame(clear){
  const old=clear===true?[]:(S.players||[]);
- S.monarch=null;S.mpos=null;S.dn=0;S.starter=null;S.rolls=[];S.mana={W:0,U:0,B:0,R:0,G:0,C:0};S.storm=0;
+ S.monarch=null;S.mpos=null;S.dn=0;S.starter=null;S.rolls=[];S.log=[{t:Date.now(),k:'start'}];LS={};S.mana={W:0,U:0,B:0,R:0,G:0,C:0};S.storm=0;
  S.players=Array.from({length:S.n},(_,k)=>({life:S.start,poison:0,cmd:{},ci:(old[k]&&old[k].ci!=null)?old[k].ci:k,name:(old[k]&&old[k].name)||'',rid:(old[k]&&old[k].rid)||'',partner:!!(old[k]&&old[k].partner),cmdrs:(old[k]&&old[k].cmdrs)||[],arts:(old[k]&&old[k].arts)||[],cmd2:{}}));
  S.playing=true;save();show();rollStarter();
 }
@@ -405,8 +406,79 @@ function renderCd(i){
   return `<span class="cd${two?' two':''}${j===i?' self':''}" style="grid-column:${c.c0}/${c.c1};grid-row:${c.r0}/${c.r1};font-size:${two?fs*.82:fs}px"><span class="cdc" style="background:${artBg(j,0,v>=21)}">${v}</span>${two?`<span class="cdc" style="background:${artBg(j,1,v2>=21)}">${v2}</span>`:''}</span>`;
  }).join('');
 }
+
+function uidOf(i){const q=S.players[i];if(q&&!q.uid)q.uid=newId();return q?q.uid:null;}
+function logAdd(u,k,a,b){
+ const L=S.log||(S.log=[]),now=Date.now();
+ if(k!=='ko'&&k!=='mon'){
+  for(let x=L.length-1;x>=Math.max(0,L.length-4);x--){
+   const e=L[x];
+   if(e.p===u&&e.k===k&&now-e.t<4000){e.b=b;e.t=now;if(e.a===e.b)L.splice(x,1);return;}
+  }
+ }
+ L.push({t:now,p:u,k,a,b});
+ if(L.length>3000)L.shift();
+}
+function logSnap(i){
+ const p=S.players[i],u=uidOf(i);
+ const cur={life:p.life,ko:isKO(p)?1:0};
+ COUNTERS.forEach(c=>{cur[c.key]=p[c.key]||0;});
+ Object.entries(p.cmd||{}).forEach(([j,v])=>{cur['c0_'+j]=v;});
+ Object.entries(p.cmd2||{}).forEach(([j,v])=>{cur['c1_'+j]=v;});
+ const old=LS[i];LS[i]=cur;
+ if(!old)return;
+ [...new Set([...Object.keys(old),...Object.keys(cur)])].forEach(k=>{
+  const a=old[k]||0,b=cur[k]||0;if(a===b)return;
+  let kk=k;
+  if(/^c[01]_/.test(k)){const j=+k.slice(3);kk=k.slice(0,3)+uidOf(j);}
+  logAdd(u,kk,a,b);
+ });
+}
+function logMon(){
+ const cur=S.monarch!=null&&S.players[S.monarch]?uidOf(S.monarch):null;
+ if(LS.mon===undefined){LS.mon=cur;return;}
+ if(LS.mon!==cur){const old=LS.mon;LS.mon=cur;logAdd(cur,'mon',old,cur);}
+}
+function openLog(){
+ const {ov,box}=fsOverlay(null);
+ box.innerHTML='<div class="box"></div>';const b=box.firstChild;
+ const draw=()=>{
+  b.innerHTML='';
+  const t=document.createElement('h2');t.textContent='Spielverlauf';t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);
+  const L=S.log||[],t0=(L[0]&&L[0].t)||Date.now();
+  const idx=u=>S.players.findIndex(q=>q.uid===u);
+  const name=u=>{const j=idx(u);return j<0?'?':nm(j);};
+  const sg=d=>d>0?'+'+d:'−'+(-d);
+  if(L.length<=1){const e=document.createElement('div');e.textContent='Noch keine Änderungen in dieser Runde.';e.style.opacity='.7';b.appendChild(e);}
+  const list=document.createElement('div');list.style.cssText='display:flex;flex-direction:column;gap:6px;width:100%';
+  for(let x=L.length-1;x>=0;x--){
+   const e=L[x],j=idx(e.p);
+   const row=document.createElement('div');
+   const col=j>=0?colorOf(j):'#555';
+   row.style.cssText='display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:#111;border-left:6px solid '+col;
+   const m=Math.floor((e.t-t0)/60000),s=Math.floor((e.t-t0)/1000)%60;
+   const tm=document.createElement('span');tm.style.cssText='opacity:.55;font-size:.85rem;min-width:3.2em;font-variant-numeric:tabular-nums';
+   tm.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+   const tx=document.createElement('span');tx.style.cssText='flex:1;font-size:1rem;text-align:left';
+   let txt;
+   if(e.k==='start')txt='Spiel gestartet';
+   else if(e.k==='life')txt=name(e.p)+': Leben '+e.a+' → '+e.b+' ('+sg(e.b-e.a)+')';
+   else if(e.k==='ko')txt=name(e.p)+(e.b?': ausgeschieden':': wieder im Spiel');
+   else if(e.k==='mon')txt=e.p?'Monarch: '+name(e.p):'Monarch: niemand';
+   else if(/^c[01]_/.test(e.k)){const src=name(e.k.slice(3));txt=name(e.p)+': Commander-Schaden von '+src+(e.k[1]==='1'?' (Partner)':'')+' '+e.a+' → '+e.b;}
+   else{const c=COUNTERS.find(c=>c.key===e.k);txt=name(e.p)+': '+(c?c.label:e.k)+' '+e.a+' → '+e.b;}
+   tx.textContent=txt;
+   row.appendChild(tm);row.appendChild(tx);list.appendChild(row);
+  }
+  b.appendChild(list);
+  if(L.length>1)mkBtn(b,'Verlauf löschen',()=>{if(!confirm('Spielverlauf dieser Runde löschen?'))return;S.log=[{t:Date.now(),k:'start'}];save();draw();});
+  mkBtn(b,'Schließen',()=>ov.remove());
+ };
+ draw();
+}
 function upd(i){
  const p=S.players[i];
+ logSnap(i);logMon();
  if(S.monarch===i&&isKO(p)&&!MH.force){clearTimeout(MH.pend);MH.pend=setTimeout(()=>monarchAsk(i,0,true),60);}
  $('#life'+i).closest('.tile').classList.toggle('ko',isKO(p));
  $('#nm'+i).textContent=nm(i);
@@ -422,7 +494,7 @@ function upd(i){
 }
 function swapPlayers(a,b){
  const P=S.players,sw=k=>k===a?b:k===b?a:k;
- [P[a],P[b]]=[P[b],P[a]];
+ [P[a],P[b]]=[P[b],P[a]];LS={};
  P.forEach(p=>['cmd','cmd2'].forEach(f=>{if(p[f]){const o={};Object.entries(p[f]).forEach(([k,v])=>{o[sw(+k)]=v;});p[f]=o;}}));
  if(S.monarch!=null)S.monarch=sw(S.monarch);
  if(S.starter!=null)S.starter=sw(S.starter);
@@ -981,7 +1053,7 @@ $('#roster').onclick=openRoster;
 $('#start').onclick=()=>newGame(false);
 $('#menu').onclick=()=>$('#panel').classList.add('open');
 $('#dicebtn').innerHTML=DIEICON;$('#dicebtn').onclick=openDice;
-$('#manabtn').innerHTML=MANAICON;$('#manabtn').onclick=openMana;
+$('#manabtn').innerHTML=MANAICON;$('#manabtn').onclick=openMana;$('#histbtn').onclick=openLog;
 {const b=$('#dnb');let tm,lp=false;
  b.addEventListener('pointerdown',()=>{lp=false;tm=setTimeout(()=>{lp=true;S.dn=0;save();applyDN(false);},600);});
  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(tm)));
