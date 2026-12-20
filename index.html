@@ -103,7 +103,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 69</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 70</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -635,6 +635,7 @@ function openDecks(r,assignFn,onClose,title,host){
   head(b,title||r.name,saved?'Commander wählen':'Kein gespeicherter Spieler – Commander nur für diese Runde');
   if(saved)mkBtn(b,'Gespeicherte Commander ('+r.decks.length+')',drawSaved);
   mkBtn(b,'Commander nur für diese Runde',()=>drawSearch(false));
+  mkBtn(b,'Ohne Commander',()=>{assignFn(r,null);ov.remove();});
   mkBtn(b,'Schließen',close);
  };
  const drawSaved=()=>{
@@ -644,7 +645,6 @@ function openDecks(r,assignFn,onClose,title,host){
   const q=document.createElement('input');q.type='text';q.placeholder='Suchen…';q.autocapitalize='off';q.autocomplete='off';q.spellcheck=false;q.style.cssText='flex:1;min-width:0';
   const plus=document.createElement('button');plus.textContent='＋';plus.style.cssText='font-size:1.4rem;padding:0 18px';plus.onclick=()=>drawSearch(true);
   sr.append(q,plus);b.appendChild(sr);
-  mkBtn(b,'Ohne Commander',()=>{assignFn(r,null);ov.remove();});
   const list=document.createElement('div');list.style.cssText='display:flex;flex-direction:column;gap:8px;width:100%;max-width:22rem';b.appendChild(list);
   const renderList=()=>{
    list.innerHTML='';
