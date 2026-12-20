@@ -103,7 +103,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 71</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 72</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -830,7 +830,7 @@ function tabBar(b,active,goName,goCmd){
 }
 function openPicker(i){
  const p=S.players[i];
- const host=fsOverlay(i);const {ov,box}=host;
+ const host=fsOverlay(null);const {ov,box}=host;
  const clr=()=>{p.cmdrs=[];p.arts=[];p.partner=false;p.tax2=0;if(p.pin)p.pin.tax2=false;};
  const assign=r=>{if(p.rid!==r.id)clr();p.rid=r.id;p.name=r.name;save();refreshNames();drawCmdr();};
  const head=(b,txt)=>{const t=document.createElement('h2');t.textContent=txt;t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);};
