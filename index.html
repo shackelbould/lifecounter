@@ -103,7 +103,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 66</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 67</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -501,6 +501,15 @@ function tileDrag(btn,i){
  btn.onclick=()=>{if(fired){fired=false;return;}openPicker(i);};
 }
 
+function sideClose(ov,box,onClose){
+ ov.addEventListener('click',e=>{
+  if(e.target!==ov&&e.target!==box)return;
+  const kids=[...box.children].map(k=>k.getBoundingClientRect()).filter(r=>r.width>0);
+  if(!kids.length)return;
+  const l=Math.min(...kids.map(r=>r.left)),r=Math.max(...kids.map(r=>r.right));
+  if(e.clientX<l||e.clientX>r){if(onClose)onClose();else ov.remove();}
+ });
+}
 function fsOverlay(i){
  let rot='0deg',col='#222';
  if(i!=null){const L=layout(S.n,i);rot=L.span?'0deg':L.r;col=colorOf(i);}
@@ -508,6 +517,7 @@ function fsOverlay(i){
  const ov=document.createElement('div');ov.className='fsmenu';
  ov.innerHTML=`<div class="fsin" style="--r:${rot};--w:${side?'100vh':'100vw'};--h:${side?'100vw':'100vh'};background:linear-gradient(#000b,#000b),${col}"></div>`;
  document.body.appendChild(ov);
+ sideClose(ov,ov.firstChild);
  return {ov,box:ov.firstChild};
 }
 function refreshNames(){
@@ -917,6 +927,7 @@ $('#manabtn').innerHTML=MANAICON;$('#manabtn').onclick=openMana;
  window.addEventListener('resize',()=>{if(S.playing){placeToken();S.players.forEach((_,k)=>renderCd(k));}});}
 const monTxt=()=>{$('#monhint').textContent='Monarch-Hinweis: '+(S.monHint===false?'Aus':'An');};monTxt();
 $('#monhint').onclick=()=>{S.monHint=S.monHint===false;save();monTxt();if(!MH.force)monarchClear();};
+sideClose($('#panel'),$('#panel'),()=>$('#panel').classList.remove('open'));
 $('#close').onclick=()=>$('#panel').classList.remove('open');
 $('#soft').onclick=()=>{if(!confirm('Wirklich zurücksetzen (ohne Namen)'))return;$('#panel').classList.remove('open');newGame(false);};
 $('#reset').onclick=()=>{if(!confirm('Wirklich zurücksetzen (inkl. Namen)'))return;$('#panel').classList.remove('open');newGame(true);};
