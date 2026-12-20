@@ -100,7 +100,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 56</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 58</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -197,8 +197,9 @@ const DL={};
 function bump(i,d){
  const s=DL[i]||(DL[i]={sum:0,t:null});
  s.sum+=d;showDl(i);
- if(d<0&&S.monarch===i&&S.monHint!==false)s.hit=true;
- clearTimeout(s.t);s.t=setTimeout(()=>{s.sum=0;showDl(i);if(s.hit){s.hit=false;monarchAsk(i,0);}},2500);
+ clearTimeout(s.ht);
+ if(d<0&&S.monarch===i&&S.monHint!==false)s.ht=setTimeout(()=>monarchAsk(i,0),2500);
+ clearTimeout(s.t);s.t=setTimeout(()=>{s.sum=0;showDl(i);},2500);
 }
 function showDl(i){
  const v=(DL[i]||{sum:0}).sum;
@@ -357,7 +358,7 @@ function renderCd(i){
 }
 function upd(i){
  const p=S.players[i];
- if(S.monarch===i&&isKO(p)){S.monarch=null;save();placeToken();}
+ if(S.monarch===i&&isKO(p)&&!MH.force){clearTimeout(MH.pend);MH.pend=setTimeout(()=>monarchAsk(i,0,true),60);}
  $('#life'+i).closest('.tile').classList.toggle('ko',isKO(p));
  $('#nm'+i).textContent=nm(i);
  $('#mc'+i).style.display=S.monarch===i?'':'none';
@@ -378,21 +379,23 @@ function swapPlayers(a,b){
  if(S.starter!=null)S.starter=sw(S.starter);
  S.mpos=null;save();show();
 }
-const MH={tm:null,els:[],mc:null};
+const MH={tm:null,els:[],mc:null,pend:null,force:false};
 function monarchClear(){
- clearTimeout(MH.tm);MH.tm=null;
+ clearTimeout(MH.tm);MH.tm=null;MH.force=false;
  MH.els.forEach(e=>e.remove());MH.els=[];
  if(MH.mc){MH.mc.classList.remove('mpulse');MH.mc=null;}
 }
-function monarchAsk(i,tries){
- if(S.monarch!==i||S.monHint===false||!S.playing)return;
+function monarchAsk(i,tries,force){
+ if(S.monarch!==i||!S.playing)return;
+ if(!force&&(S.monHint===false||MH.force))return;
+ if(force&&(!isKO(S.players[i])||MH.force))return;
  if(document.querySelector('.fsmenu,#panel.open,.cmd.open')||$('#grid').style.pointerEvents==='none'){
-  if(tries<40)setTimeout(()=>monarchAsk(i,tries+1),1000);
+  clearTimeout(MH.pend);if(tries<40)MH.pend=setTimeout(()=>monarchAsk(i,tries+1,force),1000);
   return;
  }
  const cand=S.players.map((_,k)=>k).filter(k=>k!==i&&!isKO(S.players[k]));
- if(!cand.length)return;
- monarchClear();
+ if(!cand.length){if(force){S.monarch=null;S.mpos=null;save();placeToken();S.players.forEach((_,k)=>upd(k));}return;}
+ clearTimeout(MH.pend);monarchClear();
  const tile=k=>$('#life'+k).closest('.tile');
  const rotOf=k=>{const L=layout(S.n,k);return L.span?'0deg':L.r;};
  cand.forEach(k=>{
@@ -401,12 +404,14 @@ function monarchAsk(i,tries){
   o.onclick=e=>{e.stopPropagation();monarchClear();S.monarch=k;S.mpos=null;save();placeToken();S.players.forEach((_,j)=>upd(j));};
   tile(k).appendChild(o);MH.els.push(o);
  });
- const n=document.createElement('div');n.className='mno';
- n.innerHTML=`<span style="display:inline-block;transform:rotate(${rotOf(i)})">Kein Wechsel ✕</span>`;
- n.onclick=e=>{e.stopPropagation();monarchClear();};
- tile(i).appendChild(n);MH.els.push(n);
+ if(!force){
+  const n=document.createElement('div');n.className='mno';
+  n.innerHTML=`<span style="display:inline-block;transform:rotate(${rotOf(i)})">Kein Wechsel ✕</span>`;
+  n.onclick=e=>{e.stopPropagation();monarchClear();};
+  tile(i).appendChild(n);MH.els.push(n);
+ }
  const mc=$('#mc'+i);if(mc){mc.classList.add('mpulse');MH.mc=mc;}
- MH.tm=setTimeout(monarchClear,10000);
+ if(force)MH.force=true;else MH.tm=setTimeout(monarchClear,10000);
 }
 function hold(el,i,d){
  let to,iv,held=false;
@@ -815,7 +820,7 @@ function openCmd(i){
   COUNTERS.forEach(c=>{const v=p[c.key]||0,st=c.step||1;
    const t=document.createElement('div');t.className='ctile';
    t.innerHTML=`<div class="ci">${c.icon}</div><div class="cl">${c.label}</div>`+(v>=1?`<div class="cv"><b style="${c.max&&v>=c.max?'color:#f87171':''}">${v}</b><button class="cm">−</button></div>`:'');
-   t.onclick=()=>{p[c.key]=v+st;save();upd(i);draw();};
+   t.onclick=()=>{p[c.key]=v+st;save();upd(i);draw();if(c.key==='poison'&&S.monarch===i&&S.monHint!==false)monarchAsk(i,0);};
    const m=t.querySelector('.cm');
    if(m)m.onclick=e=>{e.stopPropagation();p[c.key]=Math.max(0,v-st);save();upd(i);draw();};
    grid.appendChild(t);});
@@ -874,7 +879,7 @@ $('#manabtn').innerHTML=MANAICON;$('#manabtn').onclick=openMana;
  b.onclick=()=>{if(lp){lp=false;return;}S.dn=S.dn?3-S.dn:1;save();applyDN(true);};
  window.addEventListener('resize',()=>{if(S.playing){placeToken();S.players.forEach((_,k)=>renderCd(k));}});}
 const monTxt=()=>{$('#monhint').textContent='Monarch-Hinweis: '+(S.monHint===false?'Aus':'An');};monTxt();
-$('#monhint').onclick=()=>{S.monHint=S.monHint===false;save();monTxt();monarchClear();};
+$('#monhint').onclick=()=>{S.monHint=S.monHint===false;save();monTxt();if(!MH.force)monarchClear();};
 $('#close').onclick=()=>$('#panel').classList.remove('open');
 $('#soft').onclick=()=>{if(!confirm('Wirklich zurücksetzen (ohne Namen)'))return;$('#panel').classList.remove('open');newGame(false);};
 $('#reset').onclick=()=>{if(!confirm('Wirklich zurücksetzen (inkl. Namen)'))return;$('#panel').classList.remove('open');newGame(true);};
