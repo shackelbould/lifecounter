@@ -20,6 +20,12 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #game{display:none;height:100%;width:100%;position:relative}
 #grid{display:grid;height:100%;gap:3px;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .cbtn.nm{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.mtgt{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:#facc1526;box-shadow:inset 0 0 0 4px #facc15;border-radius:14px;color:#facc15;font-size:3.2rem;animation:mt .8s ease-in-out infinite alternate}
+.mno{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.mno>span{pointer-events:auto;padding:10px 16px;border-radius:20px;background:#000c;border:1px solid #fff5;color:#fff;font-size:1rem;font-weight:600}
+.mpulse{animation:mp .7s ease-in-out infinite alternate}
+@keyframes mt{from{opacity:.55}to{opacity:1}}
+@keyframes mp{from{transform:scale(1)}to{transform:scale(1.35)}}
 .tile.dragging{z-index:30;opacity:.88;box-shadow:0 12px 32px #000c;transition:none}.tile.droptgt{box-shadow:inset 0 0 0 5px #fff;filter:brightness(1.35)}
 .tile{position:relative;container-type:size;overflow:hidden;border-radius:14px}
 .in{position:absolute;left:50%;top:50%;width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(var(--r));display:flex;align-items:center;justify-content:center}
@@ -94,7 +100,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 55</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 56</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -104,6 +110,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 <div id="panel">
  <button id="soft">Reset</button>
  <button id="reset">Full Reset</button>
+ <button id="monhint"></button>
  <button id="back">Setup</button>
  <button id="close">Schließen</button>
 </div>
@@ -151,6 +158,7 @@ function layout(n,i){
  return {r:left?'90deg':'-90deg',flat:false,col:left?1:2,row:Math.floor(i/2)+1,span:(n%2===1&&i===n-1)};
 }
 function show(){
+ monarchClear();
  $('#setup').style.display=S.playing?'none':'flex';
  $('#game').style.display=S.playing?'block':'none';
  if(!S.playing)return;
@@ -180,7 +188,7 @@ function show(){
   t.querySelector('#ko'+i).onclick=()=>{p.ko=!p.ko;save();upd(i);};
   tileDrag(t.querySelector('#nm'+i),i);
   bindDrag(t.querySelector('#mc'+i));
-  COUNTERS.forEach(c=>{t.querySelector('#ct'+i+'_'+c.key).onclick=()=>{p[c.key]=(p[c.key]||0)+1;upd(i);save();};});
+  COUNTERS.forEach(c=>{t.querySelector('#ct'+i+'_'+c.key).onclick=()=>{p[c.key]=(p[c.key]||0)+1;upd(i);save();if(c.key==='poison'&&S.monarch===i&&S.monHint!==false)monarchAsk(i,0);};});
   upd(i);
  });
  applyDN(false);placeToken();setTimeout(()=>{placeToken();S.players.forEach((_,k)=>renderCd(k));},80);
@@ -189,7 +197,8 @@ const DL={};
 function bump(i,d){
  const s=DL[i]||(DL[i]={sum:0,t:null});
  s.sum+=d;showDl(i);
- clearTimeout(s.t);s.t=setTimeout(()=>{s.sum=0;showDl(i);},2500);
+ if(d<0&&S.monarch===i&&S.monHint!==false)s.hit=true;
+ clearTimeout(s.t);s.t=setTimeout(()=>{s.sum=0;showDl(i);if(s.hit){s.hit=false;monarchAsk(i,0);}},2500);
 }
 function showDl(i){
  const v=(DL[i]||{sum:0}).sum;
@@ -261,7 +270,7 @@ function bindDrag(el){
    S.players.forEach((_,k)=>{const q=$('#life'+k).closest('.tile').getBoundingClientRect();
     if(e.clientX>=q.left&&e.clientX<=q.right&&e.clientY>=q.top&&e.clientY<=q.bottom)target=k;});
   }
-  S.monarch=target;S.mpos=null;save();placeToken();S.players.forEach((_,k)=>upd(k));
+  S.monarch=target;S.mpos=null;monarchClear();save();placeToken();S.players.forEach((_,k)=>upd(k));
  };
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
 }
@@ -368,6 +377,36 @@ function swapPlayers(a,b){
  if(S.monarch!=null)S.monarch=sw(S.monarch);
  if(S.starter!=null)S.starter=sw(S.starter);
  S.mpos=null;save();show();
+}
+const MH={tm:null,els:[],mc:null};
+function monarchClear(){
+ clearTimeout(MH.tm);MH.tm=null;
+ MH.els.forEach(e=>e.remove());MH.els=[];
+ if(MH.mc){MH.mc.classList.remove('mpulse');MH.mc=null;}
+}
+function monarchAsk(i,tries){
+ if(S.monarch!==i||S.monHint===false||!S.playing)return;
+ if(document.querySelector('.fsmenu,#panel.open,.cmd.open')||$('#grid').style.pointerEvents==='none'){
+  if(tries<40)setTimeout(()=>monarchAsk(i,tries+1),1000);
+  return;
+ }
+ const cand=S.players.map((_,k)=>k).filter(k=>k!==i&&!isKO(S.players[k]));
+ if(!cand.length)return;
+ monarchClear();
+ const tile=k=>$('#life'+k).closest('.tile');
+ const rotOf=k=>{const L=layout(S.n,k);return L.span?'0deg':L.r;};
+ cand.forEach(k=>{
+  const o=document.createElement('div');o.className='mtgt';
+  o.innerHTML=`<span style="display:inline-block;transform:rotate(${rotOf(k)})">${CROWN}</span>`;
+  o.onclick=e=>{e.stopPropagation();monarchClear();S.monarch=k;S.mpos=null;save();placeToken();S.players.forEach((_,j)=>upd(j));};
+  tile(k).appendChild(o);MH.els.push(o);
+ });
+ const n=document.createElement('div');n.className='mno';
+ n.innerHTML=`<span style="display:inline-block;transform:rotate(${rotOf(i)})">Kein Wechsel ✕</span>`;
+ n.onclick=e=>{e.stopPropagation();monarchClear();};
+ tile(i).appendChild(n);MH.els.push(n);
+ const mc=$('#mc'+i);if(mc){mc.classList.add('mpulse');MH.mc=mc;}
+ MH.tm=setTimeout(monarchClear,10000);
 }
 function hold(el,i,d){
  let to,iv,held=false;
@@ -834,6 +873,8 @@ $('#manabtn').innerHTML=MANAICON;$('#manabtn').onclick=openMana;
  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(tm)));
  b.onclick=()=>{if(lp){lp=false;return;}S.dn=S.dn?3-S.dn:1;save();applyDN(true);};
  window.addEventListener('resize',()=>{if(S.playing){placeToken();S.players.forEach((_,k)=>renderCd(k));}});}
+const monTxt=()=>{$('#monhint').textContent='Monarch-Hinweis: '+(S.monHint===false?'Aus':'An');};monTxt();
+$('#monhint').onclick=()=>{S.monHint=S.monHint===false;save();monTxt();monarchClear();};
 $('#close').onclick=()=>$('#panel').classList.remove('open');
 $('#soft').onclick=()=>{if(!confirm('Wirklich zurücksetzen (ohne Namen)'))return;$('#panel').classList.remove('open');newGame(false);};
 $('#reset').onclick=()=>{if(!confirm('Wirklich zurücksetzen (inkl. Namen)'))return;$('#panel').classList.remove('open');newGame(true);};
