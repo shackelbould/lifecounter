@@ -103,7 +103,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 65</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 66</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -854,7 +854,7 @@ function openCmd(i){
   mkBtn(b,'Zufälliger Gegner',()=>{ov.remove();randomOpponent(i);});
   const h1=document.createElement('h4');h1.textContent='Counter';b.appendChild(h1);
   const grid=document.createElement('div');grid.className='ctgrid';
-  COUNTERS.forEach(c=>{if(c.key==='tax2'&&!p.partner)return;const v=p[c.key]||0,st=c.step||1;
+  ['tax','tax2','treasure','food','poison','rad','energy','exp'].map(k=>COUNTERS.find(c=>c.key===k)).filter(Boolean).forEach(c=>{if(c.key==='tax2'&&!p.partner)return;const v=p[c.key]||0,st=c.step||1;
    const t=document.createElement('div');t.className='ctile';
    t.innerHTML=`<div class="ci">${c.icon}</div><div class="cl">${(p.partner&&c.key==='tax')?'C. Tax 1':c.label}</div>`+((v>=1||(p.pin&&p.pin[c.key]))?`<div class="cv"><b style="${c.max&&v>=c.max?'color:#f87171':''}">${v}</b><button class="cm">${v>=1?'−':'✕'}</button></div>`:'');
    t.onclick=()=>{p[c.key]=v+st;save();upd(i);draw();if(c.key==='poison'&&S.monarch===i&&S.monHint!==false)monarchAsk(i,0);};
