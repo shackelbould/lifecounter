@@ -845,21 +845,10 @@ function openLog(){
   mkBtn(b,'Backup als Text kopieren',()=>copyBackup());
   mkBtn(b,'Backup importieren (Datei)',()=>importFile(draw));
   mkBtn(b,'Aus Text importieren',()=>importPaste(draw));
-  mkBtn(b,'App komplett zurücksetzen',()=>resetApp(),'background:#7f1d1d');
   mkBtn(b,'Schließen',()=>ov.remove());
  };
 
  draw();
-}
-function resetApp(){
- if(!confirm('Wirklich ALLES löschen?\nSpieler, Commander, Statistiken und das laufende Spiel gehen verloren.'))return;
- if(!confirm('Letzte Rückfrage: App auf Werkseinstellungen zurücksetzen?'))return;
- [KEY,RKEY,GKEY,'dice-custom'].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
- const done=()=>{location.replace(location.pathname);};
- Promise.all([
-  window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0,
-  navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0
- ]).then(done,done);
 }
 function upd(i){
  const p=S.players[i];
