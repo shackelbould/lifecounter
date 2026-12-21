@@ -104,7 +104,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel>button{width:min(80vw,320px);padding:14px 18px}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 81</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 82</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -481,10 +481,10 @@ function koCause(p,i){
  if(p.ko)return 'manual';
  return '';
 }
-function buildRecord(win){
+function buildRecord(win,draw){
  if(!S.gid)S.gid=newId();
  const t0=(S.log&&S.log[0]&&S.log[0].t)||Date.now();
- return {id:S.gid,t0,t1:Date.now(),start:S.start,win,pl:S.players.map((p,i)=>{
+ return {id:S.gid,t0,t1:Date.now(),start:S.start,win,draw:draw||[],pl:S.players.map((p,i)=>{
   const sum=o=>Object.values(o||{}).reduce((a,c)=>a+c,0);
   const out=S.players.reduce((a,q)=>a+((q.cmd||{})[i]||0)+((q.cmd2||{})[i]||0),0);
   return {rid:p.rid||'',name:nm(i),cmdr:(p.cmdrs||[]).filter(Boolean).join(' + '),life:p.life,ko:isKO(p)?1:0,cause:isKO(p)?koCause(p,i):'',in:sum(p.cmd)+sum(p.cmd2),out,poison:p.poison||0};
@@ -496,8 +496,8 @@ function afterSave(flag){
  newGame(flag);
 }
 
-function commitGame(w){
- const rec=buildRecord(w);
+function commitGame(w,draw){
+ const rec=buildRecord(w,draw);
  const k=GAMES.findIndex(g=>g.id===rec.id);if(k>=0)GAMES[k]=rec;else GAMES.push(rec);
  saveGames();S.gsaved=(S.log||[]).length;S.winDismiss=aliveInfo().key;save();
 }
@@ -536,7 +536,7 @@ function winPrompt(a){
   mkBtn(b,'Anderer Sieger / Unentschieden',()=>{S.winDismiss=a.key;save();ov.remove();endGame();});
  }else{
   t.textContent='Alle ausgeschieden';s.textContent='Es ist kein Spieler mehr im Spiel.';
-  mkBtn(b,'Unentschieden speichern',()=>{commitGame(-1);saved();});
+  mkBtn(b,'Unentschieden speichern',()=>{commitGame(-1,S.players.map((_,i)=>i));saved();});
   mkBtn(b,'Sieger wählen',()=>{S.winDismiss=a.key;save();ov.remove();endGame();});
  }
  mkBtn(b,'Weiterspielen',keep);
@@ -544,36 +544,53 @@ function winPrompt(a){
 function endGame(done){
  const {ov,box}=fsOverlay(null);
  box.innerHTML='<div class="box"></div>';const b=box.firstChild;
- const t=document.createElement('h2');t.textContent='Spiel beenden';t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);
- const s=document.createElement('div');s.textContent='Wer hat gewonnen?';s.style.opacity='.7';b.appendChild(s);
- const fin=w=>{
-  commitGame(w);
-  b.innerHTML='';
-  const h2=document.createElement('h2');h2.textContent='Gespeichert ✓';h2.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(h2);
-  const d=document.createElement('div');d.textContent=GAMES.length+(GAMES.length===1?' Spiel':' Spiele')+' in der Statistik.';d.style.opacity='.7';b.appendChild(d);
-  mkBtn(b,'Weiter',()=>{ov.remove();if(done)done();});
+ const title=(txt,sub)=>{b.innerHTML='';const t=document.createElement('h2');t.textContent=txt;t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);if(sub){const s=document.createElement('div');s.textContent=sub;s.style.opacity='.7';b.appendChild(s);}};
+ const doneScr=(txt,sub)=>{title(txt,sub);mkBtn(b,'Weiter',()=>{ov.remove();if(done)done();});};
+ const cnt=()=>GAMES.filter(validGame).length;
+ const fin=(w,d)=>{commitGame(w,d);doneScr('Gespeichert ✓',cnt()+(cnt()===1?' Spiel':' Spiele')+' in der Statistik.');};
+ const abort=()=>{
+  const gid=S.gid;
+  if(gid){const k=GAMES.findIndex(g=>g.id===gid);if(k>=0){GAMES.splice(k,1);saveGames();}}
+  S.gsaved=(S.log||[]).length;S.winDismiss=aliveInfo().key;save();
+  doneScr('Nicht gespeichert','Abgebrochene Spiele erscheinen nicht in der Statistik.');
  };
- S.players.forEach((_,k)=>mkBtn(b,nm(k)+(((S.players[k].cmdrs||[]).filter(Boolean).length)?' · '+S.players[k].cmdrs.filter(Boolean).join(' + '):''),()=>fin(k)));
- mkBtn(b,'Kein Sieger (abgebrochen)',()=>fin(-1));
- mkBtn(b,'Abbrechen',()=>ov.remove());
+ const drawSel=()=>{
+  title('Unentschieden','Wer war am Unentschieden beteiligt? Alle anderen zählen als Niederlage.');
+  const sel=new Set();
+  const btns=S.players.map((_,k)=>{
+   const x=mkBtn(b,nm(k),()=>{if(sel.has(k))sel.delete(k);else sel.add(k);up();});return x;
+  });
+  const up=()=>btns.forEach((x,k)=>{x.textContent=(sel.has(k)?'✓ ':'')+nm(k);x.style.background=sel.has(k)?'#15803d':'';});
+  mkBtn(b,'Speichern',()=>{if(sel.size<2){alert('Bitte mindestens zwei Spieler auswählen.');return;}fin(-1,[...sel]);});
+  mkBtn(b,'Zurück',drawMain);
+ };
+ const drawMain=()=>{
+  title('Spiel beenden','Wer hat gewonnen?');
+  S.players.forEach((_,k)=>mkBtn(b,nm(k)+(((S.players[k].cmdrs||[]).filter(Boolean).length)?' · '+S.players[k].cmdrs.filter(Boolean).join(' + '):''),()=>fin(k,[])));
+  mkBtn(b,'Unentschieden',drawSel);
+  mkBtn(b,'Abgebrochen (nicht speichern)',()=>{if(confirm('Spiel nicht in der Statistik speichern?'))abort();});
+  mkBtn(b,'Abbrechen',()=>ov.remove());
+ };
+ drawMain();
 }
+const validGame=g=>!!(g&&((g.draw&&g.draw.length)||g.win>=0));
+const outcome=(g,i)=>g.draw&&g.draw.length?(g.draw.includes(i)?'U':'N'):(g.win>=0?(g.win===i?'S':'N'):null);
 function playerStats(rid){
- const gs=GAMES.map(g=>({g,i:g.pl.findIndex(x=>x.rid===rid)})).filter(x=>x.i>=0);
- const s={n:gs.length,w:0,avgLife:0,avgMin:0,ko:{},maxOut:0,cm:[]};
- if(!gs.length)return s;
- const cm={};let life=0,dur=0;
+ const gs=GAMES.filter(validGame).map(g=>({g,i:g.pl.findIndex(x=>x.rid===rid)})).filter(x=>x.i>=0);
+ const s={n:gs.length,w:0,d:0,l:0,cm:[]};
+ const cm={};
  gs.forEach(({g,i})=>{
-  const x=g.pl[i],won=g.win===i;
-  if(won)s.w++;
-  life+=x.life;dur+=(g.t1-g.t0)/60000;
-  if(x.cause)s.ko[x.cause]=(s.ko[x.cause]||0)+1;
-  s.maxOut=Math.max(s.maxOut,x.out||0);
-  {const key=x.cmdr||'Ohne Commander';const c=cm[key]||(cm[key]={n:key,g:0,w:0});c.g++;if(won)c.w++;}
+  const o=outcome(g,i),x=g.pl[i];
+  if(o==='S')s.w++;else if(o==='U')s.d++;else s.l++;
+  const key=x.cmdr||'Ohne Commander';
+  const c=cm[key]||(cm[key]={n:key,g:0,w:0,d:0,l:0});
+  c.g++;if(o==='S')c.w++;else if(o==='U')c.d++;else c.l++;
  });
- s.avgLife=Math.round(life/gs.length);s.avgMin=Math.max(1,Math.round(dur/gs.length));
  s.cm=Object.values(cm).sort((a,c)=>c.g-a.g||c.w-a.w);
  return s;
 }
+const fmtRec=s=>'Spiele '+(s.n!==undefined?s.n:s.g)+' · '+s.w+'S '+s.d+'U '+s.l+'N';
+const fmtQ=s=>{const n=s.n!==undefined?s.n:s.g;return n?Math.round(s.w/n*100)+' %':'–';};
 function backupText(){return JSON.stringify({app:'lifecounter',v:1,at:new Date().toISOString(),roster:ROSTER,games:GAMES});}
 function exportFile(){
  const txt=backupText(),name='lebenszaehler-backup-'+new Date().toISOString().slice(0,10)+'.json';
@@ -658,16 +675,16 @@ function openLog(){
  const drawDetail=()=>{
   const r=ROSTER.find(x=>x.id===sel);
   if(!r){sel=null;draw();return;}
-  const s=playerStats(r.id),q=(w,n)=>n?Math.round(w/n*100)+' %':'–';
+  const s=playerStats(r.id);
   const t=document.createElement('h2');t.textContent=r.name;t.style.cssText='margin:6px 0 2px;font-size:2rem;text-align:left;width:100%';b.appendChild(t);
-  const d=document.createElement('div');d.textContent=s.n+(s.n===1?' Spiel':' Spiele')+' · '+s.w+(s.w===1?' Sieg':' Siege')+' · Siegquote '+q(s.w,s.n);d.style.cssText='opacity:.85;width:100%;text-align:left';b.appendChild(d);
+  const d=document.createElement('div');d.textContent=fmtRec(s)+' · Siegquote '+fmtQ(s);d.style.cssText='opacity:.85;width:100%;text-align:left';b.appendChild(d);
   const h3=document.createElement('h2');h3.textContent='Nach Commander';h3.style.cssText='margin:10px 0 2px;font-size:1.4rem;text-align:left;width:100%';b.appendChild(h3);
   if(!s.cm.length){const e=document.createElement('div');e.textContent='Noch keine Spiele.';e.style.opacity='.7';b.appendChild(e);}
   s.cm.forEach(c=>{
    const row=document.createElement('div');row.style.cssText='width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#111;border:1px solid #fff2;text-align:left';
    const n=document.createElement('span');n.textContent=c.n;n.style.cssText='flex:1;font-weight:700';
    const v=document.createElement('span');v.style.cssText='font-size:.9rem;opacity:.85;white-space:nowrap';
-   v.textContent=c.g+(c.g===1?' Spiel':' Spiele')+' · '+c.w+(c.w===1?' Sieg':' Siege')+' · '+q(c.w,c.g);
+   v.textContent=fmtRec(c)+' · '+fmtQ(c);
    row.appendChild(n);row.appendChild(v);b.appendChild(row);
   });
   mkBtn(b,'Zurück',()=>{sel=null;draw();});
@@ -678,27 +695,26 @@ function openLog(){
   const P=(txt,op)=>{const d=document.createElement('div');d.textContent=txt;d.style.cssText='opacity:'+(op||.8)+';font-size:.95rem;text-align:left;width:100%;line-height:1.35';b.appendChild(d);return d;};
   if(sel){drawDetail();return;}
   H('Statistik');
-  P(GAMES.length+(GAMES.length===1?' Spiel':' Spiele')+' gespeichert. Es zählen nur gespeicherte Spieler.',.65);
+  P(GAMES.filter(validGame).length+(GAMES.filter(validGame).length===1?' Spiel':' Spiele')+' gespeichert. S = Sieg, U = Unentschieden, N = Niederlage. Es zählen nur gespeicherte Spieler.',.65);
   const rows=ROSTER.map(r=>({r,s:playerStats(r.id)})).sort((a,c)=>c.s.n-a.s.n);
   if(!rows.length)P('Noch keine Spieler gespeichert.');
-  const q=s=>s.n?Math.round(s.w/s.n*100)+' %':'–';
   rows.forEach(({r,s})=>{
    const card=document.createElement('button');card.style.cssText='width:100%;padding:12px 14px;border-radius:12px;background:#111;border:1px solid #fff2;text-align:left;display:flex;align-items:center;gap:10px';
    const nmx=document.createElement('b');nmx.textContent=r.name;nmx.style.cssText='flex:1;font-size:1.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
    const st=document.createElement('span');st.style.cssText='font-size:.9rem;opacity:.85;white-space:nowrap';
-   st.textContent=s.n+(s.n===1?' Spiel':' Spiele')+' · '+s.w+(s.w===1?' Sieg':' Siege')+' · '+q(s);
+   st.textContent=fmtRec(s)+' · '+fmtQ(s);
    const ar=document.createElement('span');ar.textContent='›';ar.style.opacity='.6';
    card.appendChild(nmx);card.appendChild(st);card.appendChild(ar);
    card.onclick=()=>{sel=r.id;draw();};
    b.appendChild(card);
   });
   H('Letzte Spiele',1.4);
-  if(!GAMES.length)P('Noch keine Spiele gespeichert. Über „Spiel beenden“ im Zahnrad-Menü speicherst du eine Runde.');
-  GAMES.slice(-10).reverse().forEach(g=>{
+  if(!GAMES.filter(validGame).length)P('Noch keine Spiele gespeichert. Über „Spiel beenden“ im Zahnrad-Menü speicherst du eine Runde.');
+  GAMES.filter(validGame).slice(-10).reverse().forEach(g=>{
    const row=document.createElement('div');row.style.cssText='width:100%;display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:#111';
    const d=new Date(g.t1),ds=d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
-   const w=g.win>=0&&g.pl[g.win]?g.pl[g.win].name+(g.pl[g.win].cmdr?' ('+g.pl[g.win].cmdr+')':''):'kein Sieger';
-   const tx=document.createElement('span');tx.style.cssText='flex:1;text-align:left;font-size:.9rem';tx.textContent=ds+' · '+g.pl.length+' Spieler · '+Math.max(1,Math.round((g.t1-g.t0)/60000))+' min · Sieger: '+w;
+   const w=g.draw&&g.draw.length?'Unentschieden ('+g.draw.map(k=>g.pl[k]&&g.pl[k].name).join(', ')+')':(g.pl[g.win]?g.pl[g.win].name+(g.pl[g.win].cmdr?' ('+g.pl[g.win].cmdr+')':''):'?');
+   const tx=document.createElement('span');tx.style.cssText='flex:1;text-align:left;font-size:.9rem';tx.textContent=ds+' · '+g.pl.length+' Spieler · '+Math.max(1,Math.round((g.t1-g.t0)/60000))+' min · '+(g.draw&&g.draw.length?'':'Sieger: ')+w;
    const del=document.createElement('button');del.textContent='✕';del.style.cssText='padding:4px 10px;font-size:1rem';
    del.onclick=()=>{if(!confirm('Dieses Spiel aus der Statistik löschen?'))return;GAMES=GAMES.filter(x=>x.id!==g.id);saveGames();draw();};
    row.appendChild(tx);row.appendChild(del);b.appendChild(row);
