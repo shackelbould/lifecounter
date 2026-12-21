@@ -117,13 +117,13 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .sw{width:46px;height:28px;border-radius:14px;background:#b8bcc8;position:relative;flex:none;transition:background .2s}
 .sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:left .2s}
 .sw.on{background:#22c55e}.sw.on i{left:21px}
-#pbox>#monhint{display:flex;align-items:center;justify-content:space-between;text-align:left}
+#pbox>#monhint,#pbox>#autoko{display:flex;align-items:center;justify-content:space-between;text-align:left}
 .ph{font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin:6px 4px 0}
 .ph:first-child{margin-top:0}
 .fsin button.closeb,#pbox button.closeb{background:#dc2626;color:#fff;border-color:#b91c1c}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 90</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 91</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -136,11 +136,12 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
  <button id="endgame">Spiel beenden</button>
  <div class="ph">Spieleinstellungen</div>
  <button id="monhint"><span>Monarch-Hinweis</span><span class="sw"><i></i></span></button>
+ <button id="autoko"><span>Auto-KO bei 0 Leben</span><span class="sw"><i></i></span></button>
  <button id="close" class="closeb">Schließen</button>
 </div></div>
 
 <script>
-const KO_AT_ZERO_LIFE=false;
+const koZero=()=>S.autoKO===true;
 const SKULL='<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"><path d="M100 8C152 8 190 44 190 92C190 110 184 122 176 130C172 134 172 140 168 144L152 150L152 178C152 186 146 192 138 192L62 192C54 192 48 186 48 178L48 150L32 144C28 140 28 134 24 130C16 122 10 110 10 92C10 44 48 8 100 8Z"/><ellipse cx="63" cy="98" rx="22" ry="28" transform="rotate(14 63 98)" fill="#000" stroke="none"/><ellipse cx="137" cy="98" rx="22" ry="28" transform="rotate(-14 137 98)" fill="#000" stroke="none"/><path d="M100 126C109 126 115 139 113 149C111 156 105 157 100 154C95 157 89 156 87 149C85 139 91 126 100 126Z" fill="#000" stroke="none"/><path d="M80 192V172M100 192V172M120 192V172" fill="none" stroke-width="7"/></svg>';
 const PHI='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-0.2em"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="5.5"/><path d="M12 5v14"/></svg>';
 const COIN='<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-0.2em"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5.5"/></svg>';
@@ -269,7 +270,7 @@ function showDl(i){
  pl.textContent=v>0?'+'+v:'';
 }
 function isKO(p){
- return !!p.ko||(p.poison||0)>=10||Object.values(p.cmd||{}).some(v=>v>=21)||Object.entries(p.cmd2||{}).some(([j,v])=>v>=21&&S.players[j]&&S.players[j].partner)||(KO_AT_ZERO_LIFE&&p.life<=0);
+ return !!p.ko||(p.poison||0)>=10||Object.values(p.cmd||{}).some(v=>v>=21)||Object.entries(p.cmd2||{}).some(([j,v])=>v>=21&&S.players[j]&&S.players[j].partner)||(koZero()&&p.life<=0);
 }
 function artBg(j,k,hot){
  const a=((S.players[j].arts||[])[k])||'';
@@ -498,7 +499,7 @@ const saveGames=()=>localStorage.setItem(GKEY,JSON.stringify(GAMES));
 function koCause(p,i){
  if((p.poison||0)>=10)return 'poison';
  if(Object.values(p.cmd||{}).some(v=>v>=21)||Object.entries(p.cmd2||{}).some(([j,v])=>v>=21&&S.players[j]&&S.players[j].partner))return 'cmd';
- if(KO_AT_ZERO_LIFE&&p.life<=0)return 'life';
+ if(koZero()&&p.life<=0)return 'life';
  if(p.ko)return 'manual';
  return '';
 }
@@ -1335,6 +1336,8 @@ $('#manabtn').innerHTML=MANAICON;$('#manabtn').onclick=openMana;$('#histbtn').on
  b.onclick=()=>{if(lp){lp=false;return;}S.dn=S.dn?3-S.dn:1;save();applyDN(true);};
  window.addEventListener('resize',()=>{if(S.playing){placeToken();S.players.forEach((_,k)=>renderCd(k));}});}
 const monTxt=()=>{$('#monhint').querySelector('.sw').classList.toggle('on',S.monHint!==false);};monTxt();
+$('#autoko').querySelector('.sw').classList.toggle('on',S.autoKO===true);
+$('#autoko').onclick=()=>{S.autoKO=S.autoKO!==true;save();$('#autoko').querySelector('.sw').classList.toggle('on',S.autoKO===true);if(S.playing&&S.players)S.players.forEach((_,k)=>upd(k));};
 $('#monhint').onclick=()=>{S.monHint=S.monHint===false;save();monTxt();if(!MH.force)monarchClear();};
 sideClose($('#panel'),$('#panel'),()=>$('#panel').classList.remove('open'));
 $('#close').onclick=()=>$('#panel').classList.remove('open');
