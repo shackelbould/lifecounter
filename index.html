@@ -116,7 +116,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .fsin h4{opacity:.6}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 87</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 88</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -663,7 +663,7 @@ function openLog(){
    const e=L[x],j=idx(e.p);
    const row=document.createElement('div');
    const col=j>=0?colorOf(j):'#555';
-   row.style.cssText='display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:#111;border-left:6px solid '+col;
+   row.style.cssText='display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:#e6e8f0;border-left:6px solid '+col;
    const m=Math.floor((e.t-t0)/60000),s=Math.floor((e.t-t0)/1000)%60;
    const tm=document.createElement('span');tm.style.cssText='opacity:.55;font-size:.85rem;min-width:3.2em;font-variant-numeric:tabular-nums';
    tm.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
@@ -693,7 +693,7 @@ function openLog(){
   const h3=document.createElement('h2');h3.textContent='Nach Commander';h3.style.cssText='margin:10px 0 2px;font-size:1.4rem;text-align:left;width:100%';b.appendChild(h3);
   if(!s.cm.length){const e=document.createElement('div');e.textContent='Noch keine Spiele.';e.style.opacity='.7';b.appendChild(e);}
   s.cm.forEach(c=>{
-   const row=document.createElement('div');row.style.cssText='width:100%;display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:12px;background:#111;border:1px solid #fff2;text-align:left;min-width:0';
+   const row=document.createElement('div');row.style.cssText='width:100%;display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:12px;background:#e6e8f0;border:1px solid #0002;text-align:left;min-width:0';
    const n=document.createElement('div');n.textContent=c.name;n.style.cssText='font-weight:700;overflow-wrap:anywhere;line-height:1.25';
    const v=document.createElement('div');v.style.cssText='font-size:.9rem;opacity:.85';
    v.textContent=fmtRec(c)+' · Siegquote '+fmtQ(c);
@@ -711,7 +711,7 @@ function openLog(){
   const rows=ROSTER.map(r=>({r,s:playerStats(r.id)})).sort((a,c)=>c.s.n-a.s.n);
   if(!rows.length)P('Noch keine Spieler gespeichert.');
   rows.forEach(({r,s})=>{
-   const card=document.createElement('button');card.style.cssText='width:100%;padding:12px 14px;border-radius:12px;background:#111;border:1px solid #fff2;text-align:left;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px';
+   const card=document.createElement('button');card.style.cssText='width:100%;padding:12px 14px;border-radius:12px;background:#e6e8f0;border:1px solid #0002;text-align:left;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px';
    const nmx=document.createElement('b');nmx.textContent=r.name;nmx.style.cssText='flex:1;min-width:0;font-size:1.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
    const st=document.createElement('span');st.style.cssText='font-size:.85rem;opacity:.85;text-align:left;flex:1 1 100%;order:3';
    st.textContent=fmtRec(s)+' · '+fmtQ(s);
@@ -723,7 +723,7 @@ function openLog(){
   H('Letzte Spiele',1.4);
   if(!GAMES.filter(validGame).length)P('Noch keine Spiele gespeichert. Über „Spiel beenden“ im Zahnrad-Menü speicherst du eine Runde.');
   GAMES.filter(validGame).slice(-10).reverse().forEach(g=>{
-   const row=document.createElement('div');row.style.cssText='width:100%;display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:#111';
+   const row=document.createElement('div');row.style.cssText='width:100%;display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:#e6e8f0';
    const d=new Date(g.t1),ds=d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
    const w=g.draw&&g.draw.length?'Unentschieden ('+g.draw.map(k=>g.pl[k]&&g.pl[k].name).join(', ')+')':(g.pl[g.win]?g.pl[g.win].name+(g.pl[g.win].cmdr?' ('+g.pl[g.win].cmdr+')':''):'?');
    const tx=document.createElement('span');tx.style.cssText='flex:1;text-align:left;font-size:.9rem';tx.textContent=ds+' · '+g.pl.length+' Spieler · '+Math.max(1,Math.round((g.t1-g.t0)/60000))+' min · '+(g.draw&&g.draw.length?'':'Sieger: ')+w;
@@ -903,7 +903,7 @@ function openArtPicker(name,cb){
 const byName=(a,b)=>a.c.join(' + ').localeCompare(b.c.join(' + '),'de',{sensitivity:'base'});
 function deckRow(d,o){
  const row=document.createElement('div');
- row.style.cssText='display:flex;align-items:center;gap:10px;width:100%;padding:8px;border-radius:16px;background:#161616;border:1px solid #fff2';
+ row.style.cssText='display:flex;align-items:center;gap:10px;width:100%;padding:8px;border-radius:16px;background:#e6e8f0;border:1px solid #0002';
  const ths=(d.c||[]).map((_,k)=>(d.a||[])[k]||'');
  const im=document.createElement('button');
  im.style.cssText='flex:none;width:76px;height:52px;padding:0;border-radius:10px;overflow:hidden;display:flex;gap:2px;background:#333;align-items:stretch;justify-content:center';
@@ -1044,7 +1044,7 @@ function openRolls(){
   const L=S.rolls||[];
   if(!L.length){const d=document.createElement('div');d.textContent='Noch keine Würfe.';d.style.opacity='.7';b.appendChild(d);}
   L.forEach((r,k)=>{
-   const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:#111;border:1px solid #fff2';
+   const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:#e6e8f0;border:1px solid #0002';
    const tm=new Date(r.t),hhmm=tm.getHours().toString().padStart(2,'0')+':'+tm.getMinutes().toString().padStart(2,'0');
    row.innerHTML=`<span style="opacity:.5;width:2rem">${L.length-k}.</span><span style="flex:1">${r.l}</span><b style="font-size:1.4rem">${r.v}</b><span style="opacity:.5;font-size:.8rem">${hhmm}</span>`;
    b.appendChild(row);
@@ -1073,7 +1073,7 @@ function openMana(){
  const t=document.createElement('h2');t.textContent='Manazähler';t.style.cssText='margin:0;font-size:1.8rem';const list=document.createElement('div');list.style.cssText='display:flex;flex-direction:column;gap:7px;width:100%;max-width:24rem';b.appendChild(list);t.style.textAlign='left';list.appendChild(t);
  const refs=[],redraw=()=>refs.forEach(f=>f());
  const cell=(svg,label,get,set,extra)=>{
-  const c=document.createElement('div');c.style.cssText='display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:16px;background:#111;border:1px solid #fff2;'+(extra||'');
+  const c=document.createElement('div');c.style.cssText='display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:16px;background:#e6e8f0;border:1px solid #0002;'+(extra||'');
   const ic=document.createElement('div');ic.innerHTML=svg;ic.title=label;ic.style.cssText='width:3.4rem;height:3.4rem;flex:none;transition:opacity .2s,filter .2s';
   const v=document.createElement('b');v.style.cssText='flex:1;text-align:center;font-size:2.4rem';
   const bt=(txt,d)=>{const x=document.createElement('button');x.textContent=txt;x.style.cssText='width:3.6rem;height:3.6rem;border-radius:50%;padding:0;font-size:2rem;line-height:1;background:#dde0ea;border:1px solid #0002;color:#15171e;flex:none';x.onclick=()=>{set(Math.max(0,get()+d));save();redraw();};return x;};
@@ -1171,7 +1171,7 @@ function chooseCommander(i,cb,host){
 }
 function tabBar(b,active,goName,goCmd,labels){labels=labels||['Name','Commander'];
  const row=document.createElement('div');
- row.style.cssText='display:flex;width:100%;padding:3px;border-radius:999px;background:#111;border:1px solid #fff3;gap:3px;margin-bottom:6px';
+ row.style.cssText='display:flex;width:100%;padding:3px;border-radius:999px;background:#e1e4ec;border:1px solid #0002;gap:3px;margin-bottom:6px';
  [['name',labels[0],goName],['cmd',labels[1],goCmd]].forEach(([k,l,fn])=>{
   const x=document.createElement('button');x.textContent=l;
   x.style.cssText='flex:1;padding:8px 10px;border-radius:999px;border:0;font-size:1rem;font-weight:600;'+(k===active?'background:#15171e;color:#fff':'background:transparent;color:#15171e;opacity:.75');
