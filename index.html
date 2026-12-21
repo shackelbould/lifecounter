@@ -104,7 +104,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel>button{width:min(80vw,320px);padding:14px 18px}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 82</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 83</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -583,7 +583,7 @@ function playerStats(rid){
   const o=outcome(g,i),x=g.pl[i];
   if(o==='S')s.w++;else if(o==='U')s.d++;else s.l++;
   const key=x.cmdr||'Ohne Commander';
-  const c=cm[key]||(cm[key]={n:key,g:0,w:0,d:0,l:0});
+  const c=cm[key]||(cm[key]={name:key,g:0,w:0,d:0,l:0});
   c.g++;if(o==='S')c.w++;else if(o==='U')c.d++;else c.l++;
  });
  s.cm=Object.values(cm).sort((a,c)=>c.g-a.g||c.w-a.w);
@@ -681,10 +681,10 @@ function openLog(){
   const h3=document.createElement('h2');h3.textContent='Nach Commander';h3.style.cssText='margin:10px 0 2px;font-size:1.4rem;text-align:left;width:100%';b.appendChild(h3);
   if(!s.cm.length){const e=document.createElement('div');e.textContent='Noch keine Spiele.';e.style.opacity='.7';b.appendChild(e);}
   s.cm.forEach(c=>{
-   const row=document.createElement('div');row.style.cssText='width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#111;border:1px solid #fff2;text-align:left';
-   const n=document.createElement('span');n.textContent=c.n;n.style.cssText='flex:1;font-weight:700';
-   const v=document.createElement('span');v.style.cssText='font-size:.9rem;opacity:.85;white-space:nowrap';
-   v.textContent=fmtRec(c)+' · '+fmtQ(c);
+   const row=document.createElement('div');row.style.cssText='width:100%;display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:12px;background:#111;border:1px solid #fff2;text-align:left;min-width:0';
+   const n=document.createElement('div');n.textContent=c.name;n.style.cssText='font-weight:700;overflow-wrap:anywhere;line-height:1.25';
+   const v=document.createElement('div');v.style.cssText='font-size:.9rem;opacity:.85';
+   v.textContent=fmtRec(c)+' · Siegquote '+fmtQ(c);
    row.appendChild(n);row.appendChild(v);b.appendChild(row);
   });
   mkBtn(b,'Zurück',()=>{sel=null;draw();});
@@ -699,9 +699,9 @@ function openLog(){
   const rows=ROSTER.map(r=>({r,s:playerStats(r.id)})).sort((a,c)=>c.s.n-a.s.n);
   if(!rows.length)P('Noch keine Spieler gespeichert.');
   rows.forEach(({r,s})=>{
-   const card=document.createElement('button');card.style.cssText='width:100%;padding:12px 14px;border-radius:12px;background:#111;border:1px solid #fff2;text-align:left;display:flex;align-items:center;gap:10px';
-   const nmx=document.createElement('b');nmx.textContent=r.name;nmx.style.cssText='flex:1;font-size:1.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-   const st=document.createElement('span');st.style.cssText='font-size:.9rem;opacity:.85;white-space:nowrap';
+   const card=document.createElement('button');card.style.cssText='width:100%;padding:12px 14px;border-radius:12px;background:#111;border:1px solid #fff2;text-align:left;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px';
+   const nmx=document.createElement('b');nmx.textContent=r.name;nmx.style.cssText='flex:1;min-width:0;font-size:1.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+   const st=document.createElement('span');st.style.cssText='font-size:.85rem;opacity:.85;text-align:left;flex:1 1 100%;order:3';
    st.textContent=fmtRec(s)+' · '+fmtQ(s);
    const ar=document.createElement('span');ar.textContent='›';ar.style.opacity='.6';
    card.appendChild(nmx);card.appendChild(st);card.appendChild(ar);
