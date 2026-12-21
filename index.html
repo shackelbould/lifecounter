@@ -48,12 +48,14 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .cbtn{background:#0006;border-radius:20px;padding:6px 20px;font-size:1.3rem}
 .bottombar{position:absolute;bottom:5%;left:0;right:0;display:grid;justify-content:center;gap:4px;z-index:2;pointer-events:none}
 .cd{display:flex;border-radius:10px;overflow:hidden;font-size:1rem;font-weight:700;box-shadow:0 0 0 1px #fff4}.cdc{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;font-size:inherit;text-shadow:0 1px 4px #000,0 0 3px #000}.cd.self{box-shadow:0 0 0 1px #fffa}.th{display:inline-block;width:2.6em;height:1.9em;border-radius:6px;vertical-align:middle;margin-right:4px}
-.fsmenu{position:fixed;inset:0;z-index:40;background:#000}
-.fsin{position:absolute;left:50%;top:50%;width:var(--w);height:var(--h);transform:translate(-50%,-50%) rotate(var(--r));overflow-y:auto;padding:max(24px,env(safe-area-inset-top)) 20px 24px}
+.fsmenu{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.fsin{position:absolute;left:50%;top:50%;width:min(calc(var(--w) - 28px),460px);max-height:calc(var(--h) - 64px);transform:translate(-50%,-50%) rotate(var(--r));overflow-y:auto;padding:22px 18px;border-radius:26px;border:1px solid #fff3;box-shadow:0 22px 60px #000b;-webkit-overflow-scrolling:touch}
+.fsin [style*="background:#111"],.fsin [style*="background:#161616"]{background:#2b3044!important}
+.fsin .cr button{background:#555c78}
 .fsin .box{margin:0 auto;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:stretch;gap:12px}
 .fsin .cr{justify-content:space-between;font-size:1.3rem}
 .fsin .cr button{padding:10px 22px;font-size:1.3rem}
-.fsin input{font-size:17px;padding:14px;border-radius:12px;border:0;background:#222;color:#fff;width:100%;-webkit-user-select:text;user-select:text}
+.fsin input{font-size:17px;padding:14px;border-radius:12px;border:0;background:#2b3044;color:#fff;width:100%;-webkit-user-select:text;user-select:text}
 .ctgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}.ctile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:14px;background:#111;border:1px solid #fff3;color:#fff}.ctile .ci svg{width:2.2rem;height:2.2rem}.ctile .cl{font-size:.95rem;opacity:.85}.cv{display:flex;align-items:center;gap:10px;font-size:1.5rem;min-height:2rem}.cm{padding:2px 12px;font-size:1.2rem;border-radius:10px;background:#333}
 .tile.mon::after{content:'';position:absolute;inset:0;border-radius:14px;box-shadow:inset 0 0 0 3px #facc15,inset 0 0 16px #facc15aa;pointer-events:none;z-index:5;animation:mp 3s ease-in-out infinite}
 @keyframes mp{50%{box-shadow:inset 0 0 0 3px #facc15,inset 0 0 28px #facc15}}
@@ -77,7 +79,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .dface svg{position:absolute;inset:0;width:100%;height:100%;stroke-width:1;color:#fff}.dface .dval{position:relative}
 .dicegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.dtile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:14px;background:#111;border:1px solid #fff3;font-size:.9rem}.dtile svg{width:2rem;height:2rem}
 .fsin h4{margin:10px 0 0;opacity:.7;font-weight:600}
-.fsin>.box>button{padding:14px;background:#2a2a2a;border:1px solid #fff1;font-weight:600;box-shadow:0 1px 0 #fff1 inset}
+.fsin>.box>button{padding:14px;background:#555c78;border:1px solid #fff1;font-weight:600;box-shadow:0 1px 0 #fff1 inset}
 .fsin h2{letter-spacing:.2px}
 .cmd{position:absolute;inset:0;background:#000e;z-index:5;display:none;overflow-y:auto;padding:10px}
 .cmd .box{margin:auto;display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -100,25 +102,26 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 .mote{position:absolute;border-radius:50%;background:rgba(255,230,150,.95);box-shadow:0 0 6px 2px rgba(255,200,80,.55);opacity:0;animation:rise 10s ease-in-out infinite}
 @keyframes rise{0%{opacity:0;transform:translate(0,0)}20%{opacity:.85}80%{opacity:.5}100%{opacity:0;transform:translate(var(--dx),-150px)}}
 @keyframes tw{50%{opacity:.15}}
-#panel{position:fixed;inset:0;background:#000d;z-index:30;display:none;flex-direction:column;gap:14px;align-items:center;justify-content:center}
+#panel{position:fixed;inset:0;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);z-index:30;display:none;align-items:center;justify-content:center}
+#pbox{display:flex;flex-direction:column;gap:12px;align-items:stretch;width:min(calc(100vw - 40px),380px);padding:22px 18px;border-radius:26px;background:#3b4157;border:1px solid #fff3;box-shadow:0 22px 60px #000b}
+#pbox>button{padding:14px 18px;background:#555c78;border:1px solid #fff1;font-weight:600}
 #panel.open{display:flex}
-#panel>button{width:min(80vw,320px);padding:14px 18px}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 84</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 85</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
  <button class="go" id="start">Start</button>
 </div>
 <div id="game"><div id="grid"></div><div id="dn"><div class="dnd"></div><div class="dnn"></div></div><div id="hub"><button id="menu" class="hb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><span id="mslot" class="hb"></span><button id="dnb" class="hb"></button><button id="dicebtn" class="hb"></button><button id="manabtn" class="hb"></button><button id="undobtn" class="hb" style="opacity:.35"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="histbtn" class="hb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></button></div></div>
-<div id="panel">
+<div id="panel"><div id="pbox">
  <button id="newgame">Neues Spiel</button>
  <button id="endgame">Spiel beenden</button>
  <button id="back">Setup</button>
  <button id="monhint"></button>
  <button id="close">Schließen</button>
-</div>
+</div></div>
 <script>
 const KO_AT_ZERO_LIFE=false;
 const SKULL='<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"><path d="M100 8C152 8 190 44 190 92C190 110 184 122 176 130C172 134 172 140 168 144L152 150L152 178C152 186 146 192 138 192L62 192C54 192 48 186 48 178L48 150L32 144C28 140 28 134 24 130C16 122 10 110 10 92C10 44 48 8 100 8Z"/><ellipse cx="63" cy="98" rx="22" ry="28" transform="rotate(14 63 98)" fill="#000" stroke="none"/><ellipse cx="137" cy="98" rx="22" ry="28" transform="rotate(-14 137 98)" fill="#000" stroke="none"/><path d="M100 126C109 126 115 139 113 149C111 156 105 157 100 154C95 157 89 156 87 149C85 139 91 126 100 126Z" fill="#000" stroke="none"/><path d="M80 192V172M100 192V172M120 192V172" fill="none" stroke-width="7"/></svg>';
@@ -846,20 +849,14 @@ function tileDrag(btn,i){
 }
 
 function sideClose(ov,box,onClose){
- ov.addEventListener('click',e=>{
-  if(e.target!==ov&&e.target!==box)return;
-  const kids=[...box.children].map(k=>k.getBoundingClientRect()).filter(r=>r.width>0);
-  if(!kids.length)return;
-  const l=Math.min(...kids.map(r=>r.left)),r=Math.max(...kids.map(r=>r.right));
-  if(e.clientX<l||e.clientX>r){if(onClose)onClose();else ov.remove();}
- });
+ ov.addEventListener('click',e=>{if(e.target!==ov)return;if(onClose)onClose();else ov.remove();});
 }
 function fsOverlay(i){
- let rot='0deg',col='#222';
+ let rot='0deg',col='';
  if(i!=null){const L=layout(S.n,i);rot=L.span?'0deg':L.r;col=colorOf(i);}
  const side=rot==='90deg'||rot==='-90deg';
  const ov=document.createElement('div');ov.className='fsmenu';
- ov.innerHTML=`<div class="fsin" style="--r:${rot};--w:${side?'100vh':'100vw'};--h:${side?'100vw':'100vh'};background:linear-gradient(#000b,#000b),${col}"></div>`;
+ ov.innerHTML=`<div class="fsin" style="--r:${rot};--w:${side?'100vh':'100vw'};--h:${side?'100vw':'100vh'};background:${col?`linear-gradient(#0000004d,#0000004d),${col}`:'#3b4157'}"></div>`;
  document.body.appendChild(ov);
  sideClose(ov,ov.firstChild);
  return {ov,box:ov.firstChild};
@@ -1044,7 +1041,7 @@ function openRolls(){
    b.appendChild(row);
   });
   if(L.length)mkBtn(b,'Liste leeren',()=>{if(!confirm('Alle Würfe dieser Runde löschen?'))return;S.rolls=[];save();draw();});
-  mkBtn(b,'Zurück',()=>ov.remove());
+  mkBtn(b,'Zurück',()=>{ov.remove();openDice();});
  };
  draw();
 }
@@ -1243,10 +1240,10 @@ function openCmd(i){
  const p=S.players[i];
  const L=layout(S.n,i),rot=L.span?'0deg':L.r,side=rot==='90deg'||rot==='-90deg';
  const ov=document.createElement('div');ov.className='fsmenu';
- ov.innerHTML=`<div class="fsin" style="--r:${rot};--w:${side?'100vh':'100vw'};--h:${side?'100vw':'100vh'};background:linear-gradient(#000b,#000b),${colorOf(i)}"></div>`;
+ ov.innerHTML=`<div class="fsin" style="--r:${rot};--w:${side?'100vh':'100vw'};--h:${side?'100vw':'100vh'};background:linear-gradient(#0000004d,#0000004d),${colorOf(i)}"></div>`;
  document.body.appendChild(ov);
  const box=ov.firstChild;
- ov.addEventListener('click',e=>{if(e.target===ov||e.target===box)ov.remove();});
+ ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});
  const row=(label,v,set,warn,step=1)=>{
   const r=document.createElement('div');r.className='cr';
   r.innerHTML=`<span>${label}</span><button>−</button><b style="${warn?'color:#f87171':''}">${v}</b><button>+</button>`;
