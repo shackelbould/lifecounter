@@ -104,7 +104,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel>button{width:min(80vw,320px);padding:14px 18px}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 78</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 79</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -494,7 +494,7 @@ function playerStats(rid){
   life+=x.life;dur+=(g.t1-g.t0)/60000;
   if(x.cause)s.ko[x.cause]=(s.ko[x.cause]||0)+1;
   s.maxOut=Math.max(s.maxOut,x.out||0);
-  if(x.cmdr){const c=cm[x.cmdr]||(cm[x.cmdr]={n:x.cmdr,g:0,w:0});c.g++;if(won)c.w++;}
+  {const key=x.cmdr||'Ohne Commander';const c=cm[key]||(cm[key]={n:key,g:0,w:0});c.g++;if(won)c.w++;}
  });
  s.avgLife=Math.round(life/gs.length);s.avgMin=Math.max(1,Math.round(dur/gs.length));
  s.cm=Object.values(cm).sort((a,c)=>c.g-a.g||c.w-a.w);
@@ -545,8 +545,8 @@ function importPaste(after){
 function openLog(){
  const {ov,box}=fsOverlay(null);
  box.innerHTML='<div class="box"></div>';const b=box.firstChild;
- let tab='log';const draw=()=>tab==='log'?drawLog():drawStats();
- const tabs=()=>{b.innerHTML='';tabBar(b,tab,()=>{tab='log';draw();},()=>{tab='stat';draw();},['Verlauf','Statistik']);};
+ let tab='log',sel=null;const draw=()=>tab==='log'?drawLog():drawStats();
+ const tabs=()=>{b.innerHTML='';tabBar(b,tab==='log'?'name':'cmd',()=>{tab='log';sel=null;draw();},()=>{tab='stat';draw();},['Verlauf','Statistik']);};
  const drawLog=()=>{
   tabs();
   const t=document.createElement('h2');t.textContent='Spielverlauf';t.style.cssText='margin:0 0 4px;font-size:2rem';b.appendChild(t);
@@ -580,27 +580,42 @@ function openLog(){
   mkBtn(b,'Schließen',()=>ov.remove());
  };
 
+
+ const drawDetail=()=>{
+  const r=ROSTER.find(x=>x.id===sel);
+  if(!r){sel=null;draw();return;}
+  const s=playerStats(r.id),q=(w,n)=>n?Math.round(w/n*100)+' %':'–';
+  const t=document.createElement('h2');t.textContent=r.name;t.style.cssText='margin:6px 0 2px;font-size:2rem;text-align:left;width:100%';b.appendChild(t);
+  const d=document.createElement('div');d.textContent=s.n+(s.n===1?' Spiel':' Spiele')+' · '+s.w+(s.w===1?' Sieg':' Siege')+' · Siegquote '+q(s.w,s.n);d.style.cssText='opacity:.85;width:100%;text-align:left';b.appendChild(d);
+  const h3=document.createElement('h2');h3.textContent='Nach Commander';h3.style.cssText='margin:10px 0 2px;font-size:1.4rem;text-align:left;width:100%';b.appendChild(h3);
+  if(!s.cm.length){const e=document.createElement('div');e.textContent='Noch keine Spiele.';e.style.opacity='.7';b.appendChild(e);}
+  s.cm.forEach(c=>{
+   const row=document.createElement('div');row.style.cssText='width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#111;border:1px solid #fff2;text-align:left';
+   const n=document.createElement('span');n.textContent=c.n;n.style.cssText='flex:1;font-weight:700';
+   const v=document.createElement('span');v.style.cssText='font-size:.9rem;opacity:.85;white-space:nowrap';
+   v.textContent=c.g+(c.g===1?' Spiel':' Spiele')+' · '+c.w+(c.w===1?' Sieg':' Siege')+' · '+q(c.w,c.g);
+   row.appendChild(n);row.appendChild(v);b.appendChild(row);
+  });
+  mkBtn(b,'Zurück',()=>{sel=null;draw();});
+ };
  const drawStats=()=>{
   tabs();
   const H=(txt,sz)=>{const t=document.createElement('h2');t.textContent=txt;t.style.cssText='margin:6px 0 2px;font-size:'+(sz||2)+'rem;text-align:left;width:100%';b.appendChild(t);return t;};
   const P=(txt,op)=>{const d=document.createElement('div');d.textContent=txt;d.style.cssText='opacity:'+(op||.8)+';font-size:.95rem;text-align:left;width:100%;line-height:1.35';b.appendChild(d);return d;};
+  if(sel){drawDetail();return;}
   H('Statistik');
   P(GAMES.length+(GAMES.length===1?' Spiel':' Spiele')+' gespeichert. Es zählen nur gespeicherte Spieler.',.65);
   const rows=ROSTER.map(r=>({r,s:playerStats(r.id)})).sort((a,c)=>c.s.n-a.s.n);
   if(!rows.length)P('Noch keine Spieler gespeichert.');
+  const q=s=>s.n?Math.round(s.w/s.n*100)+' %':'–';
   rows.forEach(({r,s})=>{
-   const card=document.createElement('div');card.style.cssText='width:100%;padding:10px 12px;border-radius:12px;background:#111;border:1px solid #fff2;text-align:left;display:flex;flex-direction:column;gap:3px';
-   const nmx=document.createElement('b');nmx.textContent=r.name;nmx.style.fontSize='1.15rem';card.appendChild(nmx);
-   const ln=t=>{const d=document.createElement('div');d.textContent=t;d.style.cssText='font-size:.92rem;opacity:.85';card.appendChild(d);};
-   if(!s.n){ln('Noch keine Spiele.');}
-   else{
-    ln('Spiele '+s.n+' · Siege '+s.w+' ('+Math.round(s.w/s.n*100)+' %)');
-    ln('Ø Endleben '+s.avgLife+' · Ø Dauer '+s.avgMin+' min');
-    const ca=[['life','Leben'],['poison','Gift'],['cmd','Commander'],['manual','manuell']].filter(([k])=>s.ko[k]).map(([k,l])=>s.ko[k]+'× '+l);
-    if(ca.length)ln('Ausgeschieden: '+ca.join(', '));
-    if(s.maxOut)ln('Max. Commander-Schaden ausgeteilt: '+s.maxOut);
-    if(s.cm.length)ln('Commander: '+s.cm.slice(0,3).map(c=>c.n+' ('+c.g+(c.g===1?' Spiel, ':' Spiele, ')+c.w+(c.w===1?' Sieg)':' Siege)')).join(' · '));
-   }
+   const card=document.createElement('button');card.style.cssText='width:100%;padding:12px 14px;border-radius:12px;background:#111;border:1px solid #fff2;text-align:left;display:flex;align-items:center;gap:10px';
+   const nmx=document.createElement('b');nmx.textContent=r.name;nmx.style.cssText='flex:1;font-size:1.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+   const st=document.createElement('span');st.style.cssText='font-size:.9rem;opacity:.85;white-space:nowrap';
+   st.textContent=s.n+(s.n===1?' Spiel':' Spiele')+' · '+s.w+(s.w===1?' Sieg':' Siege')+' · '+q(s);
+   const ar=document.createElement('span');ar.textContent='›';ar.style.opacity='.6';
+   card.appendChild(nmx);card.appendChild(st);card.appendChild(ar);
+   card.onclick=()=>{sel=r.id;draw();};
    b.appendChild(card);
   });
   H('Letzte Spiele',1.4);
