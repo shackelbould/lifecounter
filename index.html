@@ -108,7 +108,7 @@ button.go{background:#22c55e;font-size:1.2rem;padding:14px 40px}
 #panel.open{display:flex}
 </style></head><body>
 <div id="setup">
- <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 85</small>
+ <h1>Lebenszähler</h1><small style="opacity:.5;margin-top:-12px">Version 86</small>
  <div>Spieler</div><div class="row" id="selN"></div>
  <div>Startleben</div><div class="row" id="selL"></div>
  <button id="roster">Spieler &amp; Commander</button>
@@ -892,6 +892,7 @@ function openArtPicker(name,cb){
  }).catch(()=>{g.textContent='Laden nicht möglich (Internet nötig).';});
 }
 
+const byName=(a,b)=>a.c.join(' + ').localeCompare(b.c.join(' + '),'de',{sensitivity:'base'});
 function deckRow(d,o){
  const row=document.createElement('div');
  row.style.cssText='display:flex;align-items:center;gap:10px;width:100%;padding:8px;border-radius:16px;background:#161616;border:1px solid #fff2';
@@ -929,7 +930,7 @@ function openDecks(r,assignFn,onClose,title,host){
   if(assignFn)mkBtn(b,'Ohne Commander',()=>{assignFn(r,null);ov.remove();});
   if(saved){
    if(!r.decks.length){const e=document.createElement('div');e.textContent='Noch keine Commander gespeichert.';e.style.opacity='.7';b.appendChild(e);}
-   r.decks.forEach(d=>{
+   [...r.decks].sort(byName).forEach(d=>{
     b.appendChild(deckRow(d,{pick:assignFn?()=>{assignFn(r,d);ov.remove();}:null,art:()=>artEditor(d,drawList),del:()=>{if(!confirm(d.c.join(' + ')+' löschen?'))return;r.decks=r.decks.filter(y=>y!==d);saveRoster();drawList();}}));
    });
    mkBtn(b,'＋ Commander hinzufügen & speichern',()=>drawSearch(true));
@@ -1002,7 +1003,7 @@ function openDecks(r,assignFn,onClose,title,host){
   const renderList=()=>{
    list.innerHTML='';
    const f=q.value.trim().toLowerCase();
-   const ds=r.decks.filter(d=>!f||d.c.join(' + ').toLowerCase().includes(f));
+   const ds=r.decks.filter(d=>!f||d.c.join(' + ').toLowerCase().includes(f)).sort(byName);
    if(!ds.length){const e=document.createElement('div');e.textContent=r.decks.length?'Keine Treffer.':'Noch keine Commander gespeichert.';e.style.opacity='.7';list.appendChild(e);}
    ds.forEach(d=>{
     list.appendChild(deckRow(d,{pick:()=>{assignFn(r,d);ov.remove();},art:()=>artEditor(d,renderList),del:()=>{if(!confirm(d.c.join(' + ')+' löschen?'))return;r.decks=r.decks.filter(y=>y!==d);saveRoster();renderList();}}));
